@@ -1,0 +1,75 @@
+---
+import DisclosureMenu from './ui/DisclosureMenu.astro';
+import { resolveLang, useTranslations } from '../i18n/utils';
+import { currencies } from '../lib/bitcoin-currency';
+import '../styles/preference-selectors.css';
+
+interface Props {
+  placement?: 'down' | 'up';
+}
+const { placement = 'down' } = Astro.props;
+
+const t = useTranslations(Astro.currentLocale);
+const names = new Intl.DisplayNames([resolveLang(Astro.currentLocale)], { type: 'currency' });
+---
+
+<!-- The same saved currency drives every price on the site; choosing here applies everywhere. -->
+<DisclosureMenu placement={placement} class:list={['currency-selector', `currency-selector--${placement}`]}>
+  <summary class="currency-summary">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="2" y="6" width="20" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6 12h.01M18 12h.01" />
+    </svg>
+    <span>{t.nav.currencyLabel}: <span data-currency-current>USD</span></span>
+    <svg class="currency-caret" data-menu-caret width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  </summary>
+  <ul class="currency-menu menu-panel" role="list">
+    {currencies.map((code) => (
+      <li>
+        <button type="button" class="currency-choice menu-option" data-currency-choice={code} aria-pressed={code === 'USD' ? 'true' : 'false'}>
+          <span class="currency-choice-code">{code}</span>
+          <span class="currency-choice-name">{names.of(code)}</span>
+        </button>
+      </li>
+    ))}
+  </ul>
+</DisclosureMenu>
+<!-- Show the saved currency before the module script runs. -->
+<script is:inline>try { var saved = JSON.parse(localStorage.getItem('bitcoin-tracker-display') || 'null'); var label = document.currentScript.previousElementSibling.querySelector('[data-currency-current]'); if (saved && /^[A-Z]{3}$/.test(saved.currency) && label) label.textContent = saved.currency; } catch (error) {}</script>
+
+<script>
+  import { isCurrency, type Currency } from '../lib/bitcoin-currency';
+  import { readDisplayPreferences, saveDisplayPreferences, subscribeCurrencyPreference } from '../lib/bitcoin-display-preferences';
+
+  const selectors = document.querySelectorAll<HTMLDetailsElement>('.currency-selector');
+  const choices = document.querySelectorAll<HTMLButtonElement>('.currency-choice');
+  const sync = (currency: Currency) => {
+    choices.forEach((choice) => choice.setAttribute('aria-pressed', String(choice.dataset.currencyChoice === currency)));
+    selectors.forEach((selector) => {
+      const label = selector.querySelector<HTMLElement>('[data-currency-current]');
+      if (label) label.textContent = currency;
+    });
+  };
+  sync(readDisplayPreferences().currency);
+  // Choices made on another page, in another tab, or restored from history.
+  subscribeCurrencyPreference(sync);
+  choices.forEach((choice) => choice.addEventListener('click', () => {
+    const selector = choice.closest<HTMLDetailsElement>('.currency-selector');
+    if (selector) selector.open = false;
+    selector?.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true });
+    const currency = choice.dataset.currencyChoice;
+    const preferences = readDisplayPreferences();
+    if (!isCurrency(currency) || currency === preferences.currency) return;
+    saveDisplayPreferences({ ...preferences, currency });
+    sync(currency);
+  }));
+</script>
+
+<style>
+  .currency-choice { display: flex; align-items: baseline; gap: .75rem; }
+  .currency-choice-code { min-width: 2.25rem; font-variant-numeric: tabular-nums; }
+  .currency-choice-name { color: var(--color-ink-muted); font-weight: 400; }
+</style>

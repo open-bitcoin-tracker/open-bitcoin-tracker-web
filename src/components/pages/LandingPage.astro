@@ -5,6 +5,7 @@ import Layout from '../../layouts/Layout.astro';
 import Nav from '../Nav.astro';
 import LanguageSwitcher from '../LanguageSwitcher.astro';
 import ThemeToggle from '../ThemeToggle.astro';
+import CurrencySwitcher from '../CurrencySwitcher.astro';
 import AppScreenshot from '../AppScreenshot.astro';
 import AppHighlights from '../AppHighlights.astro';
 import { resolveLang, useTranslations } from '../../i18n/utils';
@@ -40,6 +41,7 @@ const href = (path: string) => getRelativeLocaleUrl(lang, path);
         </h1>
       </div>
       <div class="homepage-settings homepage-settings--desktop">
+        <CurrencySwitcher />
         <LanguageSwitcher />
         <ThemeToggle placement="down" />
       </div>
@@ -101,6 +103,7 @@ const href = (path: string) => getRelativeLocaleUrl(lang, path);
     </section>
 
     <div class="homepage-settings homepage-settings--mobile">
+      <CurrencySwitcher placement="up" />
       <LanguageSwitcher placement="up" />
       <ThemeToggle />
     </div>
@@ -147,7 +150,7 @@ const href = (path: string) => getRelativeLocaleUrl(lang, path);
   .masthead-identity { container-type: inline-size; min-width: 0; }
   .homepage-settings { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 2.25rem; min-height: var(--menu-control-size); }
   .homepage-settings--mobile { display: none; }
-  .homepage-settings :global(.lang-summary), .homepage-settings :global(.theme-summary) { min-height: 44px; }
+  .homepage-settings :global(.lang-summary), .homepage-settings :global(.theme-summary), .homepage-settings :global(.currency-summary) { min-height: 44px; }
   .masthead h1 { --brand-size: calc(var(--menu-control-size) * .8); display: flex; min-width: 0; max-width: 100%; font-size: calc(var(--brand-size) * 1.25); line-height: 1.06; letter-spacing: -.015em; white-space: nowrap; transition: font-size 550ms cubic-bezier(.22, 1, .36, 1); }
   .masthead h1:has([aria-expanded="true"]) { font-size: clamp(1rem, calc((100cqi - var(--brand-size) - 1rem) / 8.5), calc(var(--brand-size) * 1.25)); }
   .masthead-brand { display: inline-flex; align-items: center; height: var(--menu-control-size); gap: .875rem; border-radius: 8px; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: default; }

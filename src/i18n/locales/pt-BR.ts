@@ -47,6 +47,7 @@ export const ptBR: Dict = {
     githubAria: 'Repositório no GitHub',
     download: 'Baixar',
     langLabel: 'Idioma',
+    currencyLabel: 'Moeda',
     themeLabel: 'Tema',
     themeAuto: 'Automático',
     themeDark: 'Escuro',

@@ -47,6 +47,7 @@ export const ja: Dict = {
     githubAria: 'GitHub リポジトリ',
     download: 'ダウンロード',
     langLabel: '言語',
+    currencyLabel: '通貨',
     themeLabel: 'テーマ',
     themeAuto: '自動',
     themeDark: 'ダーク',

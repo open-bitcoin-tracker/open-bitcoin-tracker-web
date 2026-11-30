@@ -1,4 +1,4 @@
-:is(.lang-summary, .theme-summary) {
+:is(.lang-summary, .theme-summary, .currency-summary) {
   display: inline-flex;
   align-items: center;
   gap: .5rem;
@@ -7,7 +7,7 @@
   transition: color .2s;
 }
 
-:is(.lang-caret, .theme-caret) { opacity: .7; }
+:is(.lang-caret, .theme-caret, .currency-caret) { opacity: .7; }
 @media (prefers-reduced-motion: reduce) {
-  :is(.lang-summary, .theme-summary) { transition: none; }
+  :is(.lang-summary, .theme-summary, .currency-summary) { transition: none; }
 }

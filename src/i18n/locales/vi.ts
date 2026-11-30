@@ -47,6 +47,7 @@ export const vi: Dict = {
     githubAria: 'Kho lưu trữ GitHub',
     download: 'Tải xuống',
     langLabel: 'Ngôn ngữ',
+    currencyLabel: 'Tiền tệ',
     themeLabel: 'Giao diện',
     themeAuto: 'Tự động',
     themeDark: 'Tối',

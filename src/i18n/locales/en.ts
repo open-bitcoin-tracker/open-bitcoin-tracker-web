@@ -55,6 +55,7 @@ export const en = {
     download: 'Download',
     // Label for the language switcher (matches the app's own "Language" string).
     langLabel: 'Language',
+    currencyLabel: 'Currency',
     themeLabel: 'Theme',
     themeAuto: 'Auto',
     themeDark: 'Dark',

@@ -47,6 +47,7 @@ export const tr: Dict = {
     githubAria: 'GitHub deposu',
     download: 'İndir',
     langLabel: 'Dil',
+    currencyLabel: 'Para birimi',
     themeLabel: 'Tema',
     themeAuto: 'Otomatik',
     themeDark: 'Karanlık',

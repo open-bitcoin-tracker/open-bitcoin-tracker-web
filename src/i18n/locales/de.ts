@@ -47,6 +47,7 @@ export const de: Dict = {
     githubAria: 'GitHub-Repository',
     download: 'Herunterladen',
     langLabel: 'Sprache',
+    currencyLabel: 'Währung',
     themeLabel: 'Design',
     themeAuto: 'Automatisch',
     themeDark: 'Dunkel',
