@@ -72,13 +72,25 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.earth-feature .place-option[aria-selected='true'] {
-  background: var(--orange-soft);
-  color: var(--color-emphasis-ink);
+/* The site's menu-option pattern (see tokens.css): options sit apart, hover and the keyboard's active option use a
+   neutral tint, and the chosen place carries the accent and its check, so the two never look alike. */
+.earth-feature .place-option + .place-option {
+  margin-top: 3px;
 }
 .earth-feature .place-option:hover,
 .earth-feature .place-option[data-active='true'] {
-  background: var(--hover);
+  background: var(--menu-option-hover);
+}
+.earth-feature .place-option[aria-selected='true'] {
+  background: var(--menu-option-selected);
+  color: var(--color-emphasis-ink);
+}
+.earth-feature .place-option[aria-selected='true']:hover,
+.earth-feature .place-option[aria-selected='true'][data-active='true'] {
+  background: var(--menu-option-selected-hover);
+}
+.earth-feature .place-option[aria-selected='true'] svg {
+  color: var(--orange);
 }
 .earth-feature[data-input-mode='keyboard'] .place-option[data-active='true'] {
   border-color: var(--orange);

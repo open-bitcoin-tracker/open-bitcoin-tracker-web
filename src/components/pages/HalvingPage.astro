@@ -270,7 +270,11 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .projection-menu[hidden] { display: none; }
   @keyframes projection-menu-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
   .projection-option { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 52px; padding: .625rem .75rem; border-radius: .625rem; color: var(--menu-link-ink); text-align: start; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; }
-  .projection-option:hover, .projection-option:focus-visible, .projection-option[aria-selected="true"] { color: var(--menu-primary-ink); background: var(--menu-option-hover); }
+  /* The site's menu-option pattern (see tokens.css): options sit apart, hover is a neutral tint, and the chosen one carries the accent and a check. */
+  .projection-option + .projection-option { margin-top: .1875rem; }
+  .projection-option:hover, .projection-option:focus-visible { color: var(--menu-primary-ink); background: var(--menu-option-hover); }
+  .projection-option[aria-selected="true"] { color: var(--menu-primary-ink); background: var(--menu-option-selected); }
+  .projection-option[aria-selected="true"]:hover, .projection-option[aria-selected="true"]:focus-visible { background: var(--menu-option-selected-hover); }
   .projection-option-text { display: grid; flex: 1; gap: .125rem; }
   .projection-option-name { font-size: .9375rem; font-weight: 600; }
   .projection-option-hint { color: var(--menu-link-ink); font-size: .8125rem; line-height: 1.4; }

@@ -76,6 +76,10 @@ html.dark {
     --menu-dropdown-bg: var(--color-surface);
     --menu-dropdown-border: var(--color-divider);
     --menu-dropdown-shadow: var(--shadow-card-hover);
+    /* Menu options, in every dropdown on the site: options sit 3px apart (.1875rem) so highlights never touch;
+       hover and the keyboard's active option use --menu-option-hover; the chosen option uses --menu-option-selected
+       (the accent, faint) plus an accent check, and --menu-option-selected-hover while hovered, so it never reads as
+       the hovered one. Shared rules: .currency-option (currency-picker.css) and .menu-option (disclosure-menu.css). */
     --menu-option-hover: var(--hover-tint);
     --menu-option-selected: rgb(247 147 26 / .12);
     --menu-option-selected-hover: rgb(247 147 26 / .18);

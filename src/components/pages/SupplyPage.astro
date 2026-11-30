@@ -225,7 +225,9 @@ const clientCopy = Object.fromEntries(['projected', 'recorded', 'stale', 'reduce
   .asset-trigger { display: inline-flex; align-items: center; justify-content: flex-start; gap: .5em; min-height: 44px; padding: 0; color: var(--color-ink-muted); font-size: var(--supply-heading-size); font-weight: 650; white-space: nowrap; list-style: none; user-select: none; }
   .asset-trigger::-webkit-details-marker { display: none; }
   .asset-chevron { width: .75em; height: .75em; flex-shrink: 0; opacity: .7; transition: transform .2s ease; }
-  .asset-option { min-height: 44px; padding: .6em .85em; border: 0; background: transparent; font-size: var(--supply-control-size); font-weight: 400; }
+  /* The right padding leaves room for the shared menu option's check on the chosen asset. */
+  .asset-option { min-height: 44px; padding: .6em 2.25rem .6em .85em; border: 0; font-size: var(--supply-control-size); font-weight: 400; }
+  .asset-option:not([aria-pressed='true']):not(:hover) { background: transparent; }
   .asset-option[aria-pressed='true'] { font-weight: 600; }
   .asset-option:focus-visible { outline-offset: -2px; }
   @media (prefers-reduced-motion: reduce) { .asset-chevron, .asset-option { transition: none; } }
