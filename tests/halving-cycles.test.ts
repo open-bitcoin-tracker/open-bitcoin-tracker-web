@@ -66,7 +66,7 @@ test('converted history scales each cycle in that currency and labels the axis w
   assert.doesNotMatch(labels, /\$/);
 });
 
-test('the date axis follows the latest cycle’s calendar, with years at 1 January and months at 1 July', () => {
+test('the x axis follows the latest cycle’s calendar, with years at 1 January and months at 1 July', () => {
   const chart = cycleChart(parseHistory(readFileSync(new URL('../public/data/btc-history.csv', import.meta.url), 'utf8')))!;
   const ticks = dateTicks(chart);
   assert.equal(new Date(ticks[0].time).toISOString().slice(0, 10), '2024-07-01');
@@ -78,7 +78,7 @@ test('the date axis follows the latest cycle’s calendar, with years at 1 Janua
   assert.ok(ticks.every((tick) => tick.day >= 0 && tick.day <= chart.domain.days));
   // Every cycle's day maps to its own calendar date.
   assert.equal(new Date(cycleDate(chart.cycles[1], 365)).toISOString().slice(0, 10), '2017-07-09');
-  const labels = cycleChartMarkup(chart, 'en', { axis: 'dates' }).xLabels;
+  const labels = cycleChartMarkup(chart, 'en').xLabels;
   assert.match(labels, />2025</);
   assert.match(labels, />Jul</);
   assert.doesNotMatch(labels, />1,000</);

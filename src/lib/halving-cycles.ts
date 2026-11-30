@@ -57,7 +57,6 @@ export interface CycleChart {
   projection: ProjectionMode | undefined;
   domain: CycleDomain;
   yTicks: { value: number; major: boolean }[];
-  xTicks: number[];
 }
 
 const utcDay = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS;
@@ -120,11 +119,6 @@ export function logTicks(domain: CycleDomain): { value: number; major: boolean }
   }
   // Over about three decades the 2s and 5s crowd the axis; keep only powers of ten.
   return domain.high - domain.low > 3.2 ? ticks.filter((tick) => tick.major) : ticks;
-}
-
-export function dayTicks(domain: CycleDomain): number[] {
-  const step = domain.days > 600 ? 100 : 50;
-  return Array.from({ length: Math.floor(domain.days / step) + 1 }, (_, i) => i * step);
 }
 
 /** The cycle's highest close up to `untilDay`; the earliest one if several are equal. */
@@ -218,16 +212,14 @@ export function cycleChart(history: HistoryPoint[], { projection }: { projection
   const projections = { repeat: cycleProjections(cycles, endDay, 'repeat'), scaled: cycleProjections(cycles, endDay, 'scaled') };
   const drawn = projection && projections[projection].length ? projection : undefined;
   const domain = cycleDomain(cycles, drawn ? projections[drawn].map((item) => item.points) : []);
-  return { cycles, reference: cycles.at(-1)!, projections, projection: drawn, domain, yTicks: logTicks(domain), xTicks: dayTicks(domain) };
+  return { cycles, reference: cycles.at(-1)!, projections, projection: drawn, domain, yTicks: logTicks(domain) };
 }
-
-export type DayAxis = 'days' | 'dates';
 
 /** The calendar date of a cycle's day, in milliseconds. */
 export const cycleDate = (cycle: HalvingCycle, day: number) => cycle.start + day * DAY_MS;
 
 /**
- * Ticks for the date axis, on the latest cycle's calendar: each 1 January (major, labelled with the year)
+ * Ticks for the x axis, on the latest cycle's calendar: each 1 January (major, labelled with the year)
  * and each 1 July in between. Older cycles share the same day positions, so the dates read as "the current cycle's day".
  */
 export function dateTicks(chart: CycleChart): { day: number; time: number; major: boolean }[] {
@@ -291,17 +283,14 @@ export const PLOT_SIZE = 1000;
  */
 export interface MarkupOptions {
   currency?: string;
-  axis?: DayAxis;
   /** Cycles toggled off: their lines are hidden by the page, and their projections leave the band. */
   hidden?: ReadonlySet<number>;
-  /** The first day label, naming the unit so the numbers after it read as days; `{day}` is the number. */
-  dayLabel?: string;
 }
 
-export function cycleChartMarkup(chart: CycleChart, locale: string, { currency = 'USD', axis = 'days', hidden = new Set(), dayLabel = '{day}' }: MarkupOptions = {}) {
+export function cycleChartMarkup(chart: CycleChart, locale: string, { currency = 'USD', hidden = new Set() }: MarkupOptions = {}) {
   const { domain } = chart;
-  const dates = axis === 'dates' ? dateTicks(chart) : [];
-  const gridDays = axis === 'dates' ? dates.map((tick) => tick.day).filter((day) => day > 0) : chart.xTicks.slice(1);
+  const dates = dateTicks(chart);
+  const gridDays = dates.map((tick) => tick.day).filter((day) => day > 0);
   const grid = [
     ...chart.yTicks.map(({ value, major }) => {
       const y = (yFraction(value, domain) * PLOT_SIZE).toFixed(2);
@@ -336,17 +325,10 @@ export function cycleChartMarkup(chart: CycleChart, locale: string, { currency =
   ).join('');
   const year = new Intl.DateTimeFormat(locale, { year: 'numeric', timeZone: 'UTC' });
   const month = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
-  // Dates: the year at each 1 January and the month at each 1 July, which phones leave out.
-  const xLabels = axis === 'dates'
-    ? dates.map(({ day, time, major }) =>
-      `<span class="x-label${major ? ' x-label--year' : ' x-label--minor'}" style="left:${percent(xFraction(day, domain))}">${(major ? year : month).format(time)}</span>`,
-    ).join('')
-    // Days: only the first label names the unit ("Day 0"), so the bare numbers after it read as days without crowding the axis.
-    : chart.xTicks.map((day, index) => {
-      const number = new Intl.NumberFormat(locale).format(day);
-      return `<span class="x-label${index % 2 ? ' x-label--minor' : index % 4 ? ' x-label--mid' : ''}" style="left:${percent(xFraction(day, domain))}">${index === 0 ? dayLabel.replace('{day}', number) : number}</span>`;
-    }
-    ).join('');
+  // The current cycle's calendar: the year at each 1 January and the month at each 1 July, which phones leave out.
+  const xLabels = dates.map(({ day, time, major }) =>
+    `<span class="x-label${major ? ' x-label--year' : ' x-label--minor'}" style="left:${percent(xFraction(day, domain))}">${(major ? year : month).format(time)}</span>`,
+  ).join('');
   // The median with its range where the projection band ends.
   const end = band.at(-1);
   const money = (value: number) => formatCompactMoney(value, locale, currency);

@@ -16,7 +16,7 @@ const lang = resolveLang(Astro.currentLocale);
 const t = halving[lang];
 const chart = cycleChart(parseHistory(bundledHistory));
 if (!chart) throw new Error('The bundled price history has no halving cycles.');
-const markup = cycleChartMarkup(chart, lang, { dayLabel: t.day });
+const markup = cycleChartMarkup(chart, lang);
 const year = String(chart.reference.year);
 const { fxLoading, fxUnavailable, fxHistoryUnavailable } = chartSettings[lang];
 const fxCopy = { fxLoading, fxUnavailable, fxHistoryUnavailable };
@@ -38,26 +38,37 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
     <button type="button" class="halving-help guide-trigger" data-help-trigger aria-haspopup="dialog" aria-controls="halving-help-dialog" aria-label={t.helpTitle} hidden><span aria-hidden="true">?</span><span class="guide-trigger-tooltip" aria-hidden="true">{t.helpTitle}</span></button>
     <header class="halving-header">
       <h1>{t.title}</h1>
-      <div class="cycle-legend" role="group" aria-label={t.cyclesLabel}>
-        {chart.cycles.toReversed().map((cycle) => (
-          <button type="button" class="cycle-chip" data-cycle-toggle={cycle.year} data-age={cycleAge(chart, cycle)} aria-pressed="true">
-            <span class="cycle-swatch" aria-hidden="true"></span>{cycle.year}
-          </button>
-        ))}
-      </div>
-      <!-- The chart's settings share the title's row, on the right: projection, axis, then currency. -->
+      <!-- The chart's settings share the title's row: cycles, projection, then currency. -->
       <div class="halving-controls">
+        <!-- Which cycles to draw: a menu of toggles that stays open while you pick, its button showing each cycle's colour. -->
+        <div class="cycle-picker" data-cycle-picker>
+          <button type="button" class="toggle-button menu-trigger cycle-trigger" data-cycle-trigger aria-haspopup="true" aria-expanded="false" aria-controls="halving-cycle-options" aria-label={t.cyclesLabel} disabled>
+            <span class="cycle-trigger-dots" aria-hidden="true">
+              {chart.cycles.toReversed().map((cycle) => <span class="cycle-swatch" data-cycle-dot-for={cycle.year} data-age={cycleAge(chart, cycle)}></span>)}
+            </span>
+            <span class="menu-trigger-label">{t.cycles}</span>
+            <svg class="menu-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+          <div id="halving-cycle-options" class="settings-menu cycle-menu" data-cycle-list role="group" aria-label={t.cyclesLabel} hidden>
+            {chart.cycles.toReversed().map((cycle) => (
+              <button type="button" class="settings-option cycle-option" data-cycle-toggle={cycle.year} data-age={cycleAge(chart, cycle)} aria-pressed="true">
+                <span class="cycle-swatch" aria-hidden="true"></span>
+                <span class="cycle-option-year">{cycle.year}</span>
+                <CheckIcon size={17} />
+              </button>
+            ))}
+          </div>
+        </div>
         <!-- The rest of the current cycle, drawn from earlier cycles: a menu of off and the two bases, each with a line on what it does. -->
         <div class="projection-picker" data-projection-picker>
-          <button type="button" class="toggle-button projection-trigger" data-projection-trigger aria-haspopup="listbox" aria-expanded="false" aria-controls="halving-projection-options" aria-label={`${t.projection}: ${t.projectionOff}`} disabled>
-            <span class="projection-swatch" aria-hidden="true"></span>
-            <span data-projection-label>{t.projection}</span>
-            <svg class="projection-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <button type="button" class="toggle-button menu-trigger projection-trigger" data-projection-trigger aria-haspopup="listbox" aria-expanded="false" aria-controls="halving-projection-options" aria-label={`${t.projection}: ${t.projectionOff}`} disabled>
+            <span class="menu-trigger-label">{t.projection}</span>
+            <svg class="menu-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
             <span data-projection-value hidden></span>
           </button>
-          <div id="halving-projection-options" class="projection-menu" data-projection-list role="listbox" aria-label={t.projection} hidden>
+          <div id="halving-projection-options" class="settings-menu projection-menu" data-projection-list role="listbox" aria-label={t.projection} hidden>
             {projectionOptions.map((option) => (
-              <button type="button" class="projection-option" data-projection-option={option.value} role="option" aria-selected={option.value === 'off' ? 'true' : 'false'} tabindex="-1">
+              <button type="button" class="settings-option projection-option" data-projection-option={option.value} role="option" aria-selected={option.value === 'off' ? 'true' : 'false'} tabindex="-1">
                 <span class="projection-option-text">
                   <span class="projection-option-name">{option.name}</span>
                   {option.hint && <span class="projection-option-hint">{option.hint}</span>}
@@ -68,12 +79,6 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
           </div>
           <select data-projection-select hidden disabled aria-label={t.projection}>{projectionOptions.map((option) => <option value={option.value}>{option.name}</option>)}</select>
         </div>
-        <!-- Days since each halving, or the current cycle's calendar dates for the same days. -->
-        <fieldset class="segmented axis-choice" data-axis-choice disabled>
-          <legend class="sr-only">{t.axisLabel}</legend>
-          <label><input type="radio" name="halving-axis" value="days" checked /><span>{t.axisDays}</span></label>
-          <label><input type="radio" name="halving-axis" value="dates" /><span>{t.axisDates}</span></label>
-        </fieldset>
         <!-- The shared currency setting: a choice here also applies on the price page and Global Wealth, and back. -->
         <CurrencyPicker id="halving-currency" class="halving-currency" label={currencyLabel} locale={lang} menuClass="halving-currency-menu currency-panel" />
       </div>
@@ -134,7 +139,8 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .halving-page {
     --halving-gap: 1rem;
     /* The menu button and the help button beside it. */
-    --header-controls-room: calc(var(--menu-control-size) * 2 + .75rem + clamp(1.5rem, 4vw, 4rem));
+    --header-controls-room: calc(var(--menu-control-size) * 2 + .75rem + clamp(1rem, 2vw, 2rem));
+    --header-gap: clamp(.75rem, 1.5vw, 1.5rem);
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -153,18 +159,17 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .halving-page :global([data-age="2"]) { --cycle-color: var(--cycle-2); }
   .halving-page :global([data-age="3"]) { --cycle-color: var(--cycle-3); }
 
-  /* The title and the cycle toggles share the menu button's row. */
-  .halving-header { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem clamp(1rem, 2.5vw, 2.5rem); min-height: var(--menu-control-size); margin-bottom: var(--halving-gap); padding-right: var(--header-controls-room); }
+  /* The title and every setting share the menu button's row, the settings set off from the title by a rule. */
+  .halving-header { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem var(--header-gap); min-height: var(--menu-control-size); margin-bottom: var(--halving-gap); padding-right: var(--header-controls-room); }
   .halving-header h1 { font-size: var(--title-tool-size); font-weight: var(--title-tool-weight); letter-spacing: var(--title-tool-tracking); line-height: 1.15; }
-  .cycle-legend { display: flex; flex-wrap: wrap; gap: .375rem; padding-left: clamp(1rem, 2.5vw, 2.5rem); border-left: 1px solid var(--color-divider); }
-  .cycle-chip { display: inline-flex; align-items: center; gap: .5rem; min-height: var(--control-chip-height); padding: 0 .875rem; border-radius: var(--radius-pill); background: rgb(var(--color-ink-rgb) / .055); color: var(--color-ink); font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: color 150ms ease, background-color 150ms ease, opacity 150ms ease; }
-  .cycle-chip:hover { background: var(--hover-tint); }
-  .cycle-chip[aria-pressed="false"] { color: var(--color-ink-muted); background: none; box-shadow: inset 0 0 0 1px var(--color-divider); }
-  /* The chart's settings follow the toggles on the right, so the header reads as one row of settings; narrower screens wrap them onto a second row. */
-  .halving-controls { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
+  .halving-controls { display: flex; align-items: center; gap: .5rem; padding-left: var(--header-gap); border-left: 1px solid var(--color-divider); }
   .halving-currency { position: relative; }
-  /* Until the whole header fits one row, the settings take a row of their own, starting under the title. */
-  @media (max-width: 1419px) { .halving-controls { flex-basis: 100%; margin-left: 0; } }
+  /* Until they fit one row, the title has the menu button's row to itself and the settings share the row under it. */
+  @media (max-width: 779px) {
+    .halving-header { padding-right: 0; }
+    .halving-header h1 { flex-basis: 100%; min-height: var(--menu-control-size); display: flex; align-items: center; padding-right: var(--header-controls-room); }
+    .halving-controls { padding-left: 0; border-left: 0; }
+  }
   .halving-currency :global(.currency-trigger) { display: inline-flex; align-items: center; gap: .25rem; min-height: var(--control-chip-height); padding: 0 .625rem 0 .875rem; border-radius: var(--radius-pill); background: rgb(var(--color-ink-rgb) / .055); color: var(--color-ink); font-size: .875rem; font-weight: 600; letter-spacing: .02em; cursor: pointer; transition: background-color 150ms ease; }
   .halving-currency :global(.currency-trigger:disabled) { cursor: default; color: var(--color-ink-muted); }
   .halving-currency :global(.currency-trigger:not(:disabled):hover) { background: var(--hover-tint); }
@@ -172,8 +177,10 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .halving-currency :global(.currency-chevron) { color: var(--color-ink-muted); transition: rotate 200ms var(--ease-out); }
   .halving-currency :global(.currency-trigger[aria-expanded='true'] .currency-chevron) { rotate: 180deg; }
   .halving-currency :global(.halving-currency-menu) { right: 0; }
-  .cycle-swatch { width: 8px; height: 8px; border-radius: 50%; background: var(--cycle-color); transition: opacity 150ms ease; }
-  .cycle-chip[aria-pressed="false"] .cycle-swatch { opacity: .3; }
+  .cycle-swatch { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--cycle-color); transition: opacity 150ms ease; }
+  /* The cycles button shows a dot per cycle in its colour; a hidden cycle's dot fades. */
+  .cycle-trigger-dots { display: inline-flex; gap: 3px; }
+  .cycle-trigger-dots .cycle-swatch[data-off] { opacity: .25; }
 
   .halving-figure { display: flex; flex-direction: column; flex: 1; min-height: 20rem; margin: 0; }
   .halving-frame { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; flex: 1; min-height: 0; padding-right: 1rem; }
@@ -214,7 +221,7 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .readout { position: absolute; top: .5rem; z-index: 1; min-width: 11rem; padding: .75rem .875rem; border: var(--card-border); background: var(--card-bg); box-shadow: var(--shadow-card); pointer-events: none; }
   .readout[hidden] { display: none; }
   .readout-day { margin-bottom: .5rem; color: var(--color-ink-muted); font-size: .6875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-  .readout-rows { display: grid; grid-template-columns: auto auto auto; align-items: baseline; gap: .375rem .875rem; font-size: .875rem; font-variant-numeric: tabular-nums; }
+  .readout-rows { display: grid; grid-template-columns: auto auto auto auto; align-items: baseline; gap: .375rem .875rem; font-size: .875rem; font-variant-numeric: tabular-nums; }
   .readout-rows :global(dt) { font-weight: 600; white-space: nowrap; }
   /* An inline swatch keeps the year on the row's text baseline; a flex box would align the row to the empty swatch instead. */
   .readout-rows :global(dt::before) { content: ''; display: inline-block; vertical-align: middle; margin-right: .4rem; width: 10px; height: 3px; border-radius: var(--radius-pill); background: var(--cycle-color); }
@@ -241,43 +248,39 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .help-body p[hidden] { display: none; }
   .help-body strong { color: var(--color-ink); font-weight: 600; }
   @media (max-width: 540px) { .help-body { padding-inline: 24px; } }
-  /* The projection menu's button shows the dashed line it draws, and the chosen basis once one is on. */
-  .projection-swatch { width: 16px; height: 0; border-top: 2px dashed currentColor; opacity: .6; }
-  .projection-trigger[data-on] { color: var(--color-emphasis-ink); background: var(--color-surface); box-shadow: var(--shadow-card); }
-  .projection-trigger[data-on] .projection-swatch { border-top-color: var(--color-accent); opacity: 1; }
-  .projection-chevron { margin-right: -.25rem; transition: rotate 200ms var(--ease-out); }
-  .projection-trigger[aria-expanded="true"] .projection-chevron { rotate: 180deg; }
-  /* The menu drops down from its button, like the currency menu beside it, and lines up with its right edge. */
-  .projection-picker { position: relative; }
-  .projection-menu { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 20; width: min(20rem, calc(100vw - 2rem)); padding: .5rem; border: 1px solid var(--menu-dropdown-border); border-radius: var(--radius-lg); color: var(--menu-ink); background: var(--menu-dropdown-bg); box-shadow: var(--menu-dropdown-shadow); animation: projection-menu-enter 160ms var(--ease-out); }
-  .projection-menu[hidden] { display: none; }
-  @keyframes projection-menu-enter { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
-  .projection-option { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 52px; padding: .625rem .75rem; border-radius: var(--radius-option); color: var(--menu-link-ink); text-align: start; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; }
-  /* The site's menu-option pattern (see tokens.css): options sit apart, hover is a neutral tint, and the chosen one carries the accent and a check. */
-  .projection-option + .projection-option { margin-top: .1875rem; }
-  .projection-option:hover, .projection-option:focus-visible { color: var(--menu-primary-ink); background: var(--menu-option-hover); }
-  .projection-option[aria-selected="true"] { color: var(--menu-primary-ink); background: var(--menu-option-selected); }
-  .projection-option[aria-selected="true"]:hover, .projection-option[aria-selected="true"]:focus-visible { background: var(--menu-option-selected-hover); }
+  /* The cycles and projection menus share a button and a dropdown. */
+  .menu-trigger { color: var(--color-ink); background: rgb(var(--color-ink-rgb) / .055); box-shadow: none; }
+  .menu-trigger:not(:disabled):hover { background: var(--hover-tint); }
+  /* With a projection on, its button lifts like the chosen day/date segment. */
+  .projection-trigger[data-on], .projection-trigger[data-on]:not(:disabled):hover { color: var(--color-emphasis-ink); background: var(--color-surface); box-shadow: var(--shadow-card); }
+  .menu-chevron { margin-right: -.25rem; color: var(--color-ink-muted); transition: rotate 200ms var(--ease-out); }
+  .menu-trigger[aria-expanded="true"] .menu-chevron { rotate: 180deg; }
+  /* Each menu drops down from its button and lines up with its left edge, so it opens toward the rest of the settings
+     rather than off the left of the screen. */
+  .cycle-picker, .projection-picker { position: relative; }
+  .settings-menu { position: absolute; left: 0; top: calc(100% + .5rem); z-index: 20; width: min(20rem, calc(100vw - 2rem)); padding: .5rem; border: 1px solid var(--menu-dropdown-border); border-radius: var(--radius-lg); color: var(--menu-ink); background: var(--menu-dropdown-bg); box-shadow: var(--menu-dropdown-shadow); animation: settings-menu-enter 160ms var(--ease-out); }
+  .cycle-menu { width: 11rem; }
+  .settings-menu[hidden] { display: none; }
+  @keyframes settings-menu-enter { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+  .settings-option { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 52px; padding: .625rem .75rem; border-radius: var(--radius-option); color: var(--menu-link-ink); text-align: start; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; }
+  .cycle-option { min-height: 44px; }
+  /* The site's menu-option pattern (see tokens.css): options sit apart, hover is a neutral tint, and the chosen ones carry the accent and a check. */
+  .settings-option + .settings-option { margin-top: .1875rem; }
+  .settings-option:hover, .settings-option:focus-visible { color: var(--menu-primary-ink); background: var(--menu-option-hover); }
+  .settings-option:is([aria-selected="true"], [aria-pressed="true"]) { color: var(--menu-primary-ink); background: var(--menu-option-selected); }
+  .settings-option:is([aria-selected="true"], [aria-pressed="true"]):is(:hover, :focus-visible) { background: var(--menu-option-selected-hover); }
+  .cycle-option-year { flex: 1; font-size: .9375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cycle-option[aria-pressed="false"] .cycle-swatch { opacity: .3; }
   .projection-option-text { display: grid; flex: 1; gap: .125rem; }
   .projection-option-name { font-size: .9375rem; font-weight: 600; }
   .projection-option-hint { color: var(--menu-link-ink); font-size: .8125rem; line-height: 1.4; }
   /* The check is a child component's SVG, so these rules reach it through :global. */
-  .projection-option :global(svg) { flex: none; visibility: hidden; color: var(--color-accent); }
-  .projection-option[aria-selected="true"] :global(svg) { visibility: visible; }
+  .settings-option :global(svg) { flex: none; visibility: hidden; color: var(--color-accent); }
+  .settings-option:is([aria-selected="true"], [aria-pressed="true"]) :global(svg) { visibility: visible; }
   /* The band fades in when the projection appears or changes basis. */
   .halving-page[data-projection-entering] :global(:is(.projection-band, .projection-line, .projection-end)) { animation: projection-in 500ms ease; }
   @keyframes projection-in { from { opacity: 0; } }
-  .segmented { display: flex; gap: .125rem; margin: 0; padding: .1875rem; border: 0; border-radius: var(--radius-pill); background: rgb(var(--color-ink-rgb) / .055); }
-  .segmented label { position: relative; cursor: pointer; }
-  .segmented input { position: absolute; opacity: 0; pointer-events: none; }
-  .segmented label span { display: grid; place-items: center; min-width: 4.5rem; min-height: 30px; padding: 0 .875rem; border-radius: var(--radius-pill); color: var(--color-ink-muted); font-size: .8125rem; font-weight: 600; white-space: nowrap; transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
-  .segmented label:hover span { color: var(--color-ink); }
-  .segmented input:checked + span { color: var(--color-emphasis-ink); background: var(--color-surface); box-shadow: var(--shadow-card); }
-  .segmented input:focus-visible + span { outline: 2px solid var(--color-accent); outline-offset: 1px; }
-  .segmented:disabled { opacity: .5; }
-  .segmented:disabled label { cursor: default; }
-  /* A fourth column holds each cycle's own date when the axis shows dates. */
-  .readout-rows[data-dates] { grid-template-columns: auto auto auto auto; }
+  /* A fourth column holds each cycle's own date. */
   .readout-rows :global(.readout-date) { color: var(--color-ink-muted); font-size: .8125rem; }
   .halving-note, .halving-status { color: var(--color-ink-muted); font-size: .8125rem; line-height: 1.45; }
   .halving-status:empty { display: none; }
@@ -286,44 +289,34 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
 
   @media (max-width: 700px) {
     .halving-page { --halving-gap: .75rem; }
-    .halving-header { padding-right: 0; }
-    /* The title has the top row to itself beside the help and menu buttons; the cycle toggles and currency share the next. */
-    .halving-header h1 { flex-basis: 100%; min-height: var(--menu-control-size); display: flex; align-items: center; padding-right: var(--header-controls-room); }
-    .cycle-legend { flex: 1; min-width: 0; gap: .25rem; padding-left: 0; border-left: 0; flex-wrap: nowrap; }
-    .cycle-chip { flex: 1; min-width: 0; justify-content: center; gap: .3rem; padding: 0 .375rem; }
-    .cycle-swatch { width: 7px; height: 7px; }
-    /* The settings get a row of their own under the toggles: projection and axis on the left, currency on the right. */
-    .halving-controls { flex-basis: 100%; gap: .375rem; margin-left: 0; }
     /* Phones keep the prices and drop the multiples and falls beside them. */
+    /* Wrapping is only a fallback for the narrowest phones in the longest languages. */
+    .halving-controls { flex-basis: 100%; flex-wrap: wrap; gap: .375rem .25rem; }
     .halving-currency { margin-left: auto; }
     .halving-currency :global(.currency-trigger) { padding: 0 .375rem 0 .625rem; }
     .x-axis :global(.x-label--minor) { display: none; }
     .y-axis { padding-right: .5rem; }
     .y-axis :global(:is(.y-label, .y-sizer)) { font-size: .6875rem; }
     .y-axis :global(.y-label) { right: .5rem; }
-  }
-  /* Phones: tighter segments so the settings fit one row. */
-  @media (max-width: 700px) {
-    .segmented label span { min-width: 0; padding: 0 .625rem; font-size: .75rem; }
-    .toggle-button { padding: 0 .75rem; font-size: .75rem; }
-    /* Phones: the menu lines up with the settings row's left edge so it always fits the screen. */
-    .projection-picker { position: static; }
+    /* Phones: tighter buttons so the settings fit one row. */
+    .toggle-button { gap: .375rem; padding: 0 .625rem; font-size: .75rem; }
+    /* Phones: the menus line up with the settings row's left edge so they always fit the screen. */
+    .cycle-picker, .projection-picker { position: static; }
     .halving-controls { position: relative; }
-    .projection-menu { right: auto; left: 0; }
   }
-  /* The narrowest phones drop the chips' swatches; the lines' own year labels still name them. */
-  @media (max-width: 360px) {
-    .cycle-swatch { display: none; }
-  }
-  /* On phones only every fourth day label fits. */
+  /* Phones show the cycles button's dots without its word; the menu still names it. */
   @media (max-width: 480px) {
-    .x-axis :global(.x-label--mid) { display: none; }
+    .cycle-trigger .menu-trigger-label { display: none; }
+  }
+  /* Small phones also drop the menu buttons' chevrons. */
+  @media (max-width: 400px) {
+    .menu-chevron { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .projection-chevron, .projection-option { transition: none; }
-    .projection-menu { animation: none; }
+    .menu-chevron, .settings-option { transition: none; }
+    .settings-menu { animation: none; }
     .halving-page[data-projection-entering] :global(:is(.projection-band, .projection-line, .projection-end)) { animation: none; }
-    .toggle-button, .segmented label span, .halving-currency :global(.currency-trigger), .halving-currency :global(.currency-chevron), .halving-currency :global(.halving-currency-menu) { transition: none; animation: none; }
-    .cycle-chip, .cycle-swatch, .halving-svg :global(.cycle-line) { transition: none; }
+    .toggle-button, .halving-currency :global(.currency-trigger), .halving-currency :global(.currency-chevron), .halving-currency :global(.halving-currency-menu) { transition: none; animation: none; }
+    .cycle-swatch, .halving-svg :global(.cycle-line) { transition: none; }
   }
 </style>

@@ -1,6 +1,6 @@
 import { DAY_MS, mergeHistory, parseHistory, type HistoryPoint } from '../lib/bitcoin-chart';
 import { parseCandles } from '../lib/bitcoin-range';
-import { cycleAge, cycleChart, cycleChartMarkup, cycleDate, cyclePointAt, formatCompactMoney, formatMultiple, projectionRange, PROJECTION_MODES, xFraction, yFraction, HALVINGS, PLOT_SIZE, type CycleChart, type DayAxis, type ProjectionMode } from '../lib/halving-cycles';
+import { cycleAge, cycleChart, cycleChartMarkup, cycleDate, cyclePointAt, formatCompactMoney, formatMultiple, projectionRange, PROJECTION_MODES, xFraction, yFraction, HALVINGS, PLOT_SIZE, type CycleChart, type ProjectionMode } from '../lib/halving-cycles';
 import { CurrencyRates, type Currency } from '../lib/bitcoin-currency';
 import { bindCurrencySelect, readDisplayPreferences } from '../lib/bitcoin-display-preferences';
 import { createCurrencyPicker, createOptionPicker } from '../lib/currency-picker';
@@ -46,27 +46,12 @@ export function initHalvingChart(root: HTMLElement) {
   let fxStatus: 'loading' | 'unavailable' | 'history' | undefined;
   let recentStatus = '';
 
-  // The axis choice is this page's own setting, kept between visits.
-  const axisKey = 'halving-cycles-axis';
-  const axisChoice = root.querySelector<HTMLFieldSetElement>('[data-axis-choice]')!;
-  let axis: DayAxis = 'days';
-  try { if (localStorage.getItem(axisKey) === 'dates') axis = 'dates'; } catch { /* Storage can be blocked; days stay the default. */ }
-  axisChoice.querySelectorAll<HTMLInputElement>('input').forEach((input) => {
-    input.checked = input.value === axis;
-    input.addEventListener('change', () => {
-      if (!input.checked) return;
-      axis = input.value === 'dates' ? 'dates' : 'days';
-      try { localStorage.setItem(axisKey, axis); } catch { /* Keep the choice for this visit. */ }
-      if (chart) render(chart);
-    });
-  });
   // The projection is chosen from a menu: off (the default), past cycles, or scaled to this cycle. Whether it is on and
   // which basis it uses are kept between visits; earlier versions stored the basis in the on/off key, which still reads as on.
   const projectionKey = 'halving-cycles-projection';
   const basisKey = 'halving-cycles-projection-basis';
   const projectionPicker = root.querySelector<HTMLElement>('[data-projection-picker]')!;
   const projectionTrigger = projectionPicker.querySelector<HTMLButtonElement>('[data-projection-trigger]')!;
-  const projectionLabel = projectionPicker.querySelector<HTMLElement>('[data-projection-label]')!;
   const projectionSelect = projectionPicker.querySelector<HTMLSelectElement>('[data-projection-select]')!;
   let projectionOn = false;
   let basis: ProjectionMode = 'repeat';
@@ -77,12 +62,12 @@ export function initHalvingChart(root: HTMLElement) {
   } catch { /* Off by default. */ }
   const projection = () => projectionOn ? basis : undefined;
   const optionName = (value: string) => projectionSelect.querySelector<HTMLOptionElement>(`option[value="${value}"]`)!.textContent!.trim();
-  /** The button reads "Projection" while off and names the basis while on; screen readers hear both. */
+  /** The button always reads "Projection", so the top bar keeps its width; the accent line shows it is on, the menu shows
+   *  the basis, and screen readers hear both. */
   function showProjectionState() {
     const value = projection() ?? 'off';
     projectionSelect.value = value;
     projectionTrigger.toggleAttribute('data-on', projectionOn);
-    projectionLabel.textContent = projectionOn ? optionName(value) : copy.projection;
     projectionTrigger.setAttribute('aria-label', `${copy.projection}: ${optionName(value)}`);
   }
   // Fade the band in after a projection choice, but not on the redraws that follow loading or currency changes.
@@ -164,10 +149,9 @@ export function initHalvingChart(root: HTMLElement) {
 
   function render(next: CycleChart) {
     chart = next;
-    axisChoice.disabled = false;
     projectionSelect.disabled = !next.projections.repeat.length;
     projectionMenu.sync();
-    const markup = cycleChartMarkup(next, locale, { currency: shown, axis, hidden, dayLabel: copy.day });
+    const markup = cycleChartMarkup(next, locale, { currency: shown, hidden });
     grid.innerHTML = markup.grid;
     lines.innerHTML = markup.lines;
     ends.innerHTML = markup.endLabels;
@@ -230,11 +214,10 @@ export function initHalvingChart(root: HTMLElement) {
       `<span class="cursor-dot" data-age="${age}" data-cycle-dot="${cycle.year}"${projection ? ' data-projection' : ''} style="left:${(x * 100).toFixed(3)}%;top:${(yFraction(point.scaled, chart!.domain) * 100).toFixed(3)}%"></span>`,
     ).join('');
     readoutDay.textContent = dayLabel(day);
-    readoutRows.toggleAttribute('data-dates', axis === 'dates');
-    // With dates on the axis, each cycle also shows the date it reached this day.
+    // Each cycle also shows the date it reached this day.
     // Projections show the earlier cycle's matching month, and their multiple of the current halving's price.
     readoutRows.innerHTML = rows.map(({ point, age, projection, label, multiple, date }) =>
-      `<dt data-age="${age}"${projection ? ' data-projection' : ''}>${label}</dt><dd class="readout-price">${money(point.scaled)}</dd><dd class="readout-multiple">${formatMultiple(multiple, locale)}</dd>${axis === 'dates' ? `<dd class="readout-date">${monthYear.format(date)}</dd>` : ''}`,
+      `<dt data-age="${age}"${projection ? ' data-projection' : ''}>${label}</dt><dd class="readout-price">${money(point.scaled)}</dd><dd class="readout-multiple">${formatMultiple(multiple, locale)}</dd><dd class="readout-date">${monthYear.format(date)}</dd>`,
     ).join('');
     readout.hidden = !rows.length;
     // The readout sits right of the cursor when it fits there, otherwise left of it.
@@ -249,10 +232,10 @@ export function initHalvingChart(root: HTMLElement) {
     return rows;
   }
 
-  /** "Day 683", led by the current cycle's date for that day when the axis shows dates. */
+  /** The current cycle's date for that day, then its day count: "4 Mar 2026 · Day 683". */
   function dayLabel(at: number) {
     const label = interpolate(copy.day, { day: number.format(at) });
-    return axis === 'dates' && chart ? `${fullDate.format(cycleDate(chart.reference, at))} · ${label}` : label;
+    return chart ? `${fullDate.format(cycleDate(chart.reference, at))} · ${label}` : label;
   }
 
   function clear() {
@@ -290,12 +273,54 @@ export function initHalvingChart(root: HTMLElement) {
     ].join('. ');
   });
 
+  // The cycles menu: a button that opens the cycle toggles, which stay open while you pick. Arrow keys move between them,
+  // Escape or Tab out closes it, and pointing at one brings its line forward, as the toggles did on the top bar.
+  const cyclePicker = root.querySelector<HTMLElement>('[data-cycle-picker]')!;
+  const cycleTrigger = cyclePicker.querySelector<HTMLButtonElement>('[data-cycle-trigger]')!;
+  const cycleList = cyclePicker.querySelector<HTMLElement>('[data-cycle-list]')!;
+  function setCyclesOpen(open: boolean, restoreFocus = false) {
+    if (open === !cycleList.hidden) return;
+    cycleList.hidden = !open;
+    cycleTrigger.setAttribute('aria-expanded', String(open));
+    if (!open) {
+      highlight(undefined);
+      if (restoreFocus) cycleTrigger.focus();
+    }
+  }
+  cycleTrigger.disabled = false;
+  cycleTrigger.addEventListener('click', () => setCyclesOpen(cycleList.hidden));
+  cyclePicker.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !cycleList.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      setCyclesOpen(false, true);
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
+    event.preventDefault();
+    setCyclesOpen(true);
+    const current = toggles.indexOf(document.activeElement as HTMLButtonElement);
+    const next = event.key === 'Home' ? 0
+      : event.key === 'End' ? toggles.length - 1
+      : current < 0 ? (event.key === 'ArrowUp' ? toggles.length - 1 : 0)
+      : (current + (event.key === 'ArrowDown' ? 1 : -1) + toggles.length) % toggles.length;
+    toggles[next].focus();
+  });
+  cyclePicker.addEventListener('focusout', (event) => {
+    if (!cyclePicker.contains(event.relatedTarget as Node | null)) setCyclesOpen(false);
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (!cyclePicker.contains(event.target as Node | null)) setCyclesOpen(false);
+  });
+
   for (const toggle of toggles) {
     const year = Number(toggle.dataset.cycleToggle);
+    const dot = cycleTrigger.querySelector<HTMLElement>(`[data-cycle-dot-for="${year}"]`)!;
     toggle.addEventListener('click', () => {
       const show = hidden.has(year);
       if (show) hidden.delete(year); else hidden.add(year);
       toggle.setAttribute('aria-pressed', String(show));
+      dot.toggleAttribute('data-off', !show);
       // Redraw so the projection band and its range leave out hidden cycles.
       if (chart) render(chart); else applyVisibility();
       highlight(show ? year : undefined);
