@@ -77,6 +77,8 @@ html.dark {
     --menu-dropdown-border: var(--color-divider);
     --menu-dropdown-shadow: var(--shadow-card-hover);
     --menu-option-hover: var(--hover-tint);
+    --menu-option-selected: rgb(247 147 26 / .12);
+    --menu-option-selected-hover: rgb(247 147 26 / .18);
   }
   html.dark {
     --menu-ink: #E9E6DF;
@@ -89,6 +91,8 @@ html.dark {
     --menu-dropdown-border: rgb(255 255 255 / .12);
     --menu-dropdown-shadow: 0 12px 40px rgb(0 0 0 / .4);
     --menu-option-hover: rgb(255 255 255 / .06);
+    --menu-option-selected: rgb(247 147 26 / .14);
+    --menu-option-selected-hover: rgb(247 147 26 / .2);
   }
 
 :root {
