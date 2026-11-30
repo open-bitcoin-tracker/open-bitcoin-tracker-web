@@ -33,6 +33,7 @@ export const en = {
 
   landing: {
     toolsLabel: 'Explore the tools',
+    openChart: 'Open the chart',
     appTitle: 'Android app',
     openApp: 'More about the app',
     appDescription: "No keys or seeds needed. Bitcoin amounts are entered by hand. You can't transact, but it’s great to check what your bitcoin stacks are worth.",

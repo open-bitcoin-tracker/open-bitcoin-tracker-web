@@ -48,6 +48,7 @@ const href = (path: string) => getRelativeLocaleUrl(lang, path);
         <div class="chart-copy">
           <h2>{tracker[lang].priceChart}</h2>
           <p>{home.priceDescription}</p>
+          <span class="text-action">{home.openChart}<span aria-hidden="true">↗</span></span>
         </div>
         <BitcoinPreview />
       </a>
@@ -150,11 +151,15 @@ const href = (path: string) => getRelativeLocaleUrl(lang, path);
   .masthead-brand[aria-expanded="true"] .brand-reveal { grid-template-columns: 1fr; opacity: 1; }
   h2 { overflow-wrap: anywhere; font-family: 'Barlow Condensed', var(--font-sans); font-weight: 700; text-transform: uppercase; }
   .app-feature > * { min-width: 0; }
+  .text-action { display: inline-flex; align-items: center; gap: .8rem; font-size: .8125rem; font-weight: 600; line-height: 1.4; }
+  .text-action > span { font-size: 1.1rem; transition: transform 180ms ease; }
+  .tool-link:hover .text-action > span { transform: translate(2px, -2px); }
   .tools { padding-top: clamp(1.5rem, 3vw, 2.5rem); }
   .tool-link { display: block; }
   .chart-feature { display: grid; grid-template-columns: 1fr 2.15fr; border: var(--card-border); background: var(--card-bg); }
   .chart-copy { display: flex; flex-direction: column; align-items: start; padding: clamp(1.5rem, 3vw, 2.5rem); }
   .chart-copy h2 { font-size: clamp(2.5rem, 3.8vw, 3.75rem); line-height: 1; letter-spacing: -.015em; }
+  .chart-copy .text-action { margin-top: auto; padding-top: 2rem; }
   .chart-copy > p { margin-top: 1rem; color: var(--color-ink-muted); font-size: .875rem; line-height: 1.65; }
   .explore-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; padding-block: 3rem; }
   .tool-heading { display: flex; align-items: center; gap: .75rem; padding-block: 0 1.2rem; }
@@ -210,6 +215,7 @@ const href = (path: string) => getRelativeLocaleUrl(lang, path);
     .chart-feature { grid-template-columns: 1fr; }
     .chart-copy { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: .6rem; padding: 1.25rem; }
     .chart-copy h2 { margin: 0; font-size: 2rem; }
+    .chart-copy .text-action { grid-column: 1 / -1; padding-top: .4rem; margin: 0; font-size: .75rem; }
     .chart-copy > p { grid-column: 1 / -1; margin: 0; max-width: none; font-size: .75rem; }
     .explore-grid { grid-template-columns: 1fr; gap: 2rem; padding-block: 2rem; }
     .wealth-tool { grid-column: auto; }
@@ -235,7 +241,7 @@ const href = (path: string) => getRelativeLocaleUrl(lang, path);
   }
   @media (prefers-reduced-motion: reduce) {
     .masthead h1, .brand-reveal { transition: none; }
-    .app-action > span { transition: none; }
-    .tool-link:hover .app-action > span { transform: none; }
+    .text-action > span, .app-action > span { transition: none; }
+    .tool-link:hover .text-action > span, .tool-link:hover .app-action > span { transform: none; }
   }
 </style>
