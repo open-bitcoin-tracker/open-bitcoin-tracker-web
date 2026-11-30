@@ -71,6 +71,12 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
 
     <footer class="halving-footer">
       <p class="halving-note" id="halving-note" data-note>{interpolate(t.note, { year, price: referencePrice })}</p>
+      <!-- Days since each halving, or the current cycle's calendar dates for the same days. -->
+      <fieldset class="axis-choice" data-axis-choice disabled>
+        <legend class="sr-only">{t.axisLabel}</legend>
+        <label><input type="radio" name="halving-axis" value="days" checked /><span>{t.axisDays}</span></label>
+        <label><input type="radio" name="halving-axis" value="dates" /><span>{t.axisDates}</span></label>
+      </fieldset>
       <p class="halving-status" data-status role="status"></p>
       <p class="sr-only" id="halving-hint">{t.keyboardHint}</p>
       <p class="sr-only" data-announce aria-live="polite"></p>
@@ -165,7 +171,22 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .readout-rows :global(.readout-price) { font-weight: 600; }
   .readout-rows :global(.readout-multiple) { color: var(--color-ink-muted); font-size: .8125rem; }
 
-  .halving-footer { display: grid; gap: .25rem; margin-top: .5rem; }
+  /* The note and the axis switch share one row under the chart, so the switch costs the chart no height. */
+  .halving-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem 1.5rem; margin-top: .5rem; }
+  .halving-note { flex: 1 1 18rem; }
+  .halving-status { flex-basis: 100%; }
+  .axis-choice { display: flex; gap: .125rem; margin: 0 0 0 auto; padding: .1875rem; border: 0; border-radius: 999px; background: rgb(var(--color-ink-rgb) / .055); }
+  .axis-choice label { position: relative; cursor: pointer; }
+  .axis-choice input { position: absolute; opacity: 0; pointer-events: none; }
+  .axis-choice span { display: grid; place-items: center; min-width: 4.5rem; min-height: 30px; padding: 0 .875rem; border-radius: 999px; color: var(--color-ink-muted); font-size: .8125rem; font-weight: 600; transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+  .axis-choice label:hover span { color: var(--color-ink); }
+  .axis-choice input:checked + span { color: var(--color-emphasis-ink); background: var(--color-surface); box-shadow: var(--shadow-card); }
+  .axis-choice input:focus-visible + span { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+  .axis-choice:disabled { opacity: .5; }
+  .axis-choice:disabled label { cursor: default; }
+  /* A fourth column holds each cycle's own date when the axis shows dates. */
+  .readout-rows[data-dates] { grid-template-columns: auto auto auto auto; }
+  .readout-rows :global(.readout-date) { color: var(--color-ink-muted); font-size: .8125rem; }
   .halving-note, .halving-status { color: var(--color-ink-muted); font-size: .8125rem; line-height: 1.45; }
   .halving-status:empty { display: none; }
   /* Until the saved currency's rates arrive, the US dollar drawing stays hidden rather than flashing in the wrong currency. */
@@ -189,7 +210,7 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
     .x-axis :global(.x-label--mid) { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .halving-currency-trigger, .halving-currency-chevron, .halving-currency :global(.halving-currency-menu) { transition: none; animation: none; }
+    .axis-choice span, .halving-currency-trigger, .halving-currency-chevron, .halving-currency :global(.halving-currency-menu) { transition: none; animation: none; }
     .cycle-chip, .cycle-swatch, .halving-svg :global(.cycle-line), .cycle-ends :global(.cycle-end) { transition: none; }
   }
 </style>

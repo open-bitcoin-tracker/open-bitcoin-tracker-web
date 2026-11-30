@@ -1,6 +1,6 @@
 import { DAY_MS, mergeHistory, parseHistory, type HistoryPoint } from '../lib/bitcoin-chart';
 import { parseCandles } from '../lib/bitcoin-range';
-import { cycleAge, cycleChart, cycleChartMarkup, cyclePointAt, formatCompactMoney, formatMultiple, xFraction, yFraction, HALVINGS, PLOT_SIZE, type CycleChart } from '../lib/halving-cycles';
+import { cycleAge, cycleChart, cycleChartMarkup, cycleDate, cyclePointAt, formatCompactMoney, formatMultiple, xFraction, yFraction, HALVINGS, PLOT_SIZE, type CycleChart, type DayAxis } from '../lib/halving-cycles';
 import { CurrencyRates, isCurrency, type Currency } from '../lib/bitcoin-currency';
 import { readDisplayPreferences, saveDisplayPreferences, subscribeCurrencyPreference } from '../lib/bitcoin-display-preferences';
 import { createCurrencyPicker } from '../lib/currency-picker';
@@ -44,6 +44,22 @@ export function initHalvingChart(root: HTMLElement) {
   let fxStatus: 'loading' | 'unavailable' | 'history' | undefined;
   let recentStatus = '';
 
+  // The axis choice is this page's own setting, kept between visits.
+  const axisKey = 'halving-cycles-axis';
+  const axisChoice = root.querySelector<HTMLFieldSetElement>('[data-axis-choice]')!;
+  let axis: DayAxis = 'days';
+  try { if (localStorage.getItem(axisKey) === 'dates') axis = 'dates'; } catch { /* Storage can be blocked; days stay the default. */ }
+  axisChoice.querySelectorAll<HTMLInputElement>('input').forEach((input) => {
+    input.checked = input.value === axis;
+    input.addEventListener('change', () => {
+      if (!input.checked) return;
+      axis = input.value === 'dates' ? 'dates' : 'days';
+      try { localStorage.setItem(axisKey, axis); } catch { /* Keep the choice for this visit. */ }
+      if (chart) render(chart);
+    });
+  });
+  const fullDate = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const monthYear = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', timeZone: 'UTC' });
   const number = new Intl.NumberFormat(locale);
   const money = (value: number) => formatCompactMoney(value, locale, shown);
   const lastDay = () => Math.max(...(chart?.cycles.map((cycle) => cycle.points.at(-1)!.day) ?? [0]));
@@ -103,7 +119,8 @@ export function initHalvingChart(root: HTMLElement) {
 
   function render(next: CycleChart) {
     chart = next;
-    const markup = cycleChartMarkup(next, locale, shown);
+    axisChoice.disabled = false;
+    const markup = cycleChartMarkup(next, locale, shown, axis);
     grid.innerHTML = markup.grid;
     lines.innerHTML = markup.lines;
     ends.innerHTML = markup.endLabels;
@@ -143,16 +160,29 @@ export function initHalvingChart(root: HTMLElement) {
     dots.innerHTML = rows.map(({ cycle, point, age }) =>
       `<span class="cursor-dot" data-age="${age}" data-cycle-dot="${cycle.year}" style="left:${(x * 100).toFixed(3)}%;top:${(yFraction(point.scaled, chart!.domain) * 100).toFixed(3)}%"></span>`,
     ).join('');
-    readoutDay.textContent = interpolate(copy.day, { day: number.format(day) });
+    readoutDay.textContent = dayLabel(day);
+    readoutRows.toggleAttribute('data-dates', axis === 'dates');
+    // With dates on the axis, each cycle also shows the date it reached this day.
     readoutRows.innerHTML = rows.map(({ cycle, point, age }) =>
-      `<dt data-age="${age}">${cycle.year}</dt><dd class="readout-price">${money(point.scaled)}</dd><dd class="readout-multiple">${formatMultiple(point.price / cycle.startPrice, locale)}</dd>`,
+      `<dt data-age="${age}">${cycle.year}</dt><dd class="readout-price">${money(point.scaled)}</dd><dd class="readout-multiple">${formatMultiple(point.price / cycle.startPrice, locale)}</dd>${axis === 'dates' ? `<dd class="readout-date">${monthYear.format(cycleDate(cycle, point.day))}</dd>` : ''}`,
     ).join('');
     readout.hidden = !rows.length;
-    // The readout sits on whichever side of the cursor has more room.
-    const right = x < 0.55;
-    readout.style.left = right ? `calc(${(x * 100).toFixed(3)}% + 1rem)` : '';
-    readout.style.right = right ? '' : `calc(${((1 - x) * 100).toFixed(3)}% + 1rem)`;
+    // The readout sits right of the cursor when it fits there, otherwise left of it.
+    const plotWidth = plot.clientWidth;
+    const gap = 16;
+    const fitsRight = x * plotWidth + gap + readout.offsetWidth <= plotWidth;
+    const fitsLeft = x * plotWidth - gap - readout.offsetWidth >= 0;
+    // When neither side fits (narrow phones), take the wider side.
+    const right = fitsRight || (!fitsLeft && x < 0.5);
+    readout.style.left = right ? `calc(${(x * 100).toFixed(3)}% + ${gap}px)` : '';
+    readout.style.right = right ? '' : `calc(${((1 - x) * 100).toFixed(3)}% + ${gap}px)`;
     return rows;
+  }
+
+  /** "Day 683", led by the current cycle's date for that day when the axis shows dates. */
+  function dayLabel(at: number) {
+    const label = interpolate(copy.day, { day: number.format(at) });
+    return axis === 'dates' && chart ? `${fullDate.format(cycleDate(chart.reference, at))} · ${label}` : label;
   }
 
   function clear() {
@@ -185,7 +215,7 @@ export function initHalvingChart(root: HTMLElement) {
     event.preventDefault();
     const rows = inspect(next) ?? [];
     announcer.textContent = [
-      interpolate(copy.day, { day: number.format(day!) }),
+      dayLabel(day!),
       ...rows.map(({ cycle, point }) => interpolate(copy.announce, { year: String(cycle.year), price: money(point.scaled), multiple: formatMultiple(point.price / cycle.startPrice, locale) })),
     ].join('. ');
   });

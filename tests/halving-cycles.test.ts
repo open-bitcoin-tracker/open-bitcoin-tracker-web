@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DAY_MS, parseHistory, type HistoryPoint } from '../src/lib/bitcoin-chart.ts';
-import { cycleChart, cycleChartMarkup, cycleDomain, cyclePath, cyclePointAt, halvingCycles, logTicks } from '../src/lib/halving-cycles.ts';
+import { cycleChart, cycleChartMarkup, cycleDate, dateTicks, cycleDomain, cyclePath, cyclePointAt, halvingCycles, logTicks } from '../src/lib/halving-cycles.ts';
 
 const day = (date: string) => Date.parse(`${date}T00:00:00Z`);
 const series = (start: string, prices: (number | undefined)[]): HistoryPoint[] =>
@@ -64,4 +64,22 @@ test('converted history scales each cycle in that currency and labels the axis w
   const labels = cycleChartMarkup(chart, 'en', 'EUR').yLabels;
   assert.match(labels, /€/);
   assert.doesNotMatch(labels, /\$/);
+});
+
+test('the date axis follows the latest cycle’s calendar, with years at 1 January and months at 1 July', () => {
+  const chart = cycleChart(parseHistory(readFileSync(new URL('../public/data/btc-history.csv', import.meta.url), 'utf8')))!;
+  const ticks = dateTicks(chart);
+  assert.equal(new Date(ticks[0].time).toISOString().slice(0, 10), '2024-07-01');
+  assert.equal(ticks[0].day, 72);
+  assert.equal(ticks[0].major, false);
+  const january = ticks.find((tick) => tick.major)!;
+  assert.equal(new Date(january.time).toISOString().slice(0, 10), '2025-01-01');
+  assert.equal(january.day, 256);
+  assert.ok(ticks.every((tick) => tick.day >= 0 && tick.day <= chart.domain.days));
+  // Every cycle's day maps to its own calendar date.
+  assert.equal(new Date(cycleDate(chart.cycles[1], 365)).toISOString().slice(0, 10), '2017-07-09');
+  const labels = cycleChartMarkup(chart, 'en', 'USD', 'dates').xLabels;
+  assert.match(labels, />2025</);
+  assert.match(labels, />Jul</);
+  assert.doesNotMatch(labels, />1,000</);
 });
