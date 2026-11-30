@@ -1,5 +1,5 @@
 .currency-options[hidden] { display: none; }
-.currency-option { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 52px; padding: .625rem .75rem; border-radius: .625rem; color: var(--menu-link-ink); text-align: start; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; }
+.currency-option { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 52px; padding: .625rem .75rem; border-radius: var(--radius-option); color: var(--menu-link-ink); text-align: start; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; }
 .currency-option-code { display: grid; place-items: center; flex: 0 0 2.75rem; min-height: 32px; border: 1px solid var(--menu-dropdown-border); border-radius: .5rem; font-size: .6875rem; font-weight: 600; letter-spacing: .05em; }
 .currency-option-name { flex: 1; font-size: .8125rem; line-height: 1.4; }
 .currency-option svg { visibility: hidden; flex-shrink: 0; color: var(--color-accent); }
@@ -22,3 +22,8 @@
 .currency-options--compact .currency-option[aria-selected='true']:hover, .currency-options--compact .currency-option[aria-selected='true']:focus-visible { background: rgb(255 152 30 / .24); }
 .currency-options--compact .currency-option:focus-visible { outline: 1px solid rgb(255 255 255 / .5); outline-offset: -1px; }
 @media (prefers-reduced-motion: reduce) { .currency-option { transition: none; } }
+/* The dropdown panel a currency trigger opens; each page sets only which edge it lines up with. */
+.currency-panel { position: absolute; top: calc(100% + .5rem); z-index: 20; width: min(21rem, calc(100vw - 2rem)); max-height: min(30rem, calc(100dvh - 9rem)); padding: .5rem; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--menu-dropdown-border); border-radius: var(--radius-lg); color: var(--menu-ink); background: var(--menu-dropdown-bg); box-shadow: var(--menu-dropdown-shadow); animation: currency-panel-enter 160ms var(--ease-out); }
+.currency-panel[hidden] { display: none; }
+@keyframes currency-panel-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .currency-panel { animation: none; } }

@@ -349,7 +349,7 @@ const locale = htmlLang(Astro.currentLocale);
   .video-submit { flex-shrink: 0; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 0; border-radius: var(--radius-control-small); background: #ffffff14; color: #fff; }
   .video-submit:hover { background: #ffffff1f; }
   .video-picker-tabs { display: flex; gap: .35rem; padding: .3rem; overflow-x: auto; border-radius: 1.5rem; background: #ffffff08; }
-  .video-picker-tab { flex: 1 0 auto; white-space: nowrap; min-height: 2.75rem; padding: .65rem 1rem; border: 0; border-radius: 999px; background: transparent; color: #aaa; font-size: .9rem; font-weight: 600; }
+  .video-picker-tab { flex: 1 0 auto; white-space: nowrap; min-height: 2.75rem; padding: .65rem 1rem; border: 0; border-radius: var(--radius-pill); background: transparent; color: #aaa; font-size: .9rem; font-weight: 600; }
   .video-picker-tab:hover { color: #fff; background: #ffffff08; }
   .video-picker-tab[aria-selected="true"] { color: #fff; background: #ffffff14; box-shadow: 0 1px 4px #0002; }
   .video-picker-content { margin-top: 1.25rem; }
@@ -440,7 +440,7 @@ const locale = htmlLang(Astro.currentLocale);
     .video-time { font-size: .8rem; }
     .video-controls [data-loop], .video-player-panel:has(.video-time[hidden]) [data-fullscreen] { margin-left: 0; }
     .video-volume-control { position: relative; }
-    .video-volume-reveal { position: absolute; bottom: 100%; left: 0; height: 3rem; padding: .25rem .5rem; border-radius: 999px; background: rgb(16 16 16 / .95); }
+    .video-volume-reveal { position: absolute; bottom: 100%; left: 0; height: 3rem; padding: .25rem .5rem; border-radius: var(--radius-pill); background: rgb(16 16 16 / .95); }
     .video-volume-control:is(:hover, :has(:focus-visible), :has(input:active)) .video-volume-reveal { width: 7rem; }
     .video-volume-slider { width: 6rem; margin-left: 0; }
   }

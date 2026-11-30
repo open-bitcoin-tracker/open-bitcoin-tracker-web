@@ -36,7 +36,7 @@ const sourceFor = (id: AssetId) => id === 'bitcoin' ? snapshot.bitcoin.source : 
   <Nav />
   <main id="main-content" class="wealth-page wealth-tiles" data-wealth>
     <!-- Sits beside the menu button, after it in tab order. -->
-    <button type="button" class="wealth-help" data-method-trigger aria-haspopup="dialog" aria-controls="wealth-method-dialog" aria-label={t.methodTitle} hidden><span aria-hidden="true">?</span><span class="wealth-help-tooltip" aria-hidden="true">{t.methodTitle}</span></button>
+    <button type="button" class="wealth-help guide-trigger" data-method-trigger aria-haspopup="dialog" aria-controls="wealth-method-dialog" aria-label={t.methodTitle} hidden><span aria-hidden="true">?</span><span class="guide-trigger-tooltip" aria-hidden="true">{t.methodTitle}</span></button>
     <div class="wealth-screen">
     <header class="wealth-header">
       <h1>{t.title}</h1>
@@ -51,7 +51,7 @@ const sourceFor = (id: AssetId) => id === 'bitcoin' ? snapshot.bitcoin.source : 
               <span class="wealth-sr-only" data-currency-value>USD</span>
               <svg class="wealth-currency-chevron" width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </button>
-            <CurrencyOptions id="wealth-currency-options" locale={lang} class="wealth-currency-menu" label={currencyLabel} />
+            <CurrencyOptions id="wealth-currency-options" locale={lang} class="wealth-currency-menu currency-panel" label={currencyLabel} />
             <select data-currency hidden disabled aria-label={currencyLabel}>{currencies.map((code) => <option value={code}>{code}</option>)}</select>
           </div>
           <label for="bitcoin-cap" class="section-label">{t.priceLabel}</label>
@@ -101,9 +101,9 @@ const sourceFor = (id: AssetId) => id === 'bitcoin' ? snapshot.bitcoin.source : 
       <dialog id="wealth-method-dialog" class="method-dialog guide-drawer guide-drawer--right" data-method-dialog aria-labelledby="wealth-method-title">
         <div class="guide-drawer-panels">
           <section class="guide-drawer-overview" data-method-overview>
-            <header class="method-header guide-drawer-header">
+            <header class="method-header guide-drawer-header guide-drawer-header--menu">
               <h2 id="wealth-method-title" data-method-title tabindex="-1">{t.methodTitle}</h2>
-              <button type="button" class="method-close" data-method-close aria-label={t.closeMethod}><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07" /></svg></button>
+              <button type="button" class="method-close guide-drawer-close--menu" data-method-close aria-label={t.closeMethod}><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07" /></svg></button>
             </header>
             <div class="method-body guide-drawer-scroll" data-method-body></div>
           </section>
@@ -144,20 +144,15 @@ const sourceFor = (id: AssetId) => id === 'bitcoin' ? snapshot.bitcoin.source : 
     /* The menu button and the help button beside it. */
     --header-controls-room: calc(var(--menu-control-size) * 2 + .75rem + clamp(1.5rem, 4vw, 4rem));
     width: 100%;
-    max-width: 120rem;
+    max-width: var(--page-max-tool);
     margin: 0 auto;
-    padding: var(--menu-control-top) clamp(1rem, 3vw, 2.5rem) var(--wealth-gap);
+    padding: var(--menu-control-top) var(--page-gutter-tool) var(--wealth-gap);
   }
   /* The title and the price slider share the menu button's row. */
   .wealth-header { position: relative; padding-bottom: .5rem; display: flex; align-items: flex-start; gap: .75rem clamp(1rem, 2.5vw, 2.5rem); min-height: var(--menu-control-size); margin-bottom: var(--wealth-gap); padding-right: var(--header-controls-room); }
   /* The title is centred on the menu button's row at every width. */
   .wealth-header h1 { display: flex; flex: none; align-items: center; min-height: var(--menu-control-size); }
   /* The sources open from a help button that matches the menu button and sits just left of it, so the chart keeps the page's height. */
-  .wealth-help { position: fixed; top: var(--menu-control-top); left: calc(var(--menu-viewport-width) - var(--menu-control-right) - var(--menu-control-size) * 2 - .75rem); z-index: 49; display: grid; place-items: center; width: var(--menu-control-size); height: var(--menu-control-size); padding: 0; border: 0; border-radius: 50%; background: var(--menu-control-bg); color: var(--menu-control-ink); font-size: 1.5rem; font-weight: 650; line-height: 1; }
-  .wealth-help[hidden] { display: none; }
-  .wealth-help-tooltip { position: absolute; top: calc(100% + 8px); left: 50%; z-index: 3; width: max-content; padding: 8px 12px; border: 1px solid var(--color-divider); border-radius: 12px; background: var(--color-surface); color: var(--color-ink); font-size: .875rem; font-weight: 400; line-height: 1.5; opacity: 0; visibility: hidden; transform: translateX(-50%); pointer-events: none; transition: opacity 120ms ease, visibility 0s 120ms; }
-  .wealth-help:is(:hover, :focus-visible):not([data-tooltip-dismissed]) .wealth-help-tooltip { opacity: 1; visibility: visible; transition-delay: 150ms; }
-  @media (hover: none) { .wealth-help-tooltip { display: none; } }
   /* The price and its label form one block against the slider: the price is as tall as the slider, so it
      centres on the track, and the label below it lines up with the scale's $100K / $1M / $10M labels.
      The slider's track sits on the title's centre line. */
@@ -180,14 +175,12 @@ const sourceFor = (id: AssetId) => id === 'bitcoin' ? snapshot.bitcoin.source : 
   .wealth-currency-trigger[aria-expanded='true'] .wealth-currency-chevron { --chevron-turn: 180deg; --chevron-nudge: -2px; }
   @media (hover: hover) { .wealth-currency-trigger:not(:disabled):hover .wealth-currency-chevron { translate: 0 var(--chevron-nudge); } }
   /* The menu drops over the chart from the price; on phones, where the price sits below the chart, it opens upward. */
-  .wealth-currency :global(.wealth-currency-menu) { position: absolute; top: calc(100% + .5rem); left: 0; z-index: 20; width: min(21rem, calc(100vw - 2rem)); max-height: min(30rem, calc(100dvh - 9rem)); padding: .5rem; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--menu-dropdown-border); border-radius: var(--radius-lg); color: var(--menu-ink); background: var(--menu-dropdown-bg); box-shadow: var(--menu-dropdown-shadow); animation: wealth-menu-enter 160ms var(--ease-out); }
-  .wealth-currency :global(.wealth-currency-menu[hidden]) { display: none; }
+  .wealth-currency :global(.wealth-currency-menu) { left: 0; }
   /* Wide screens: the menu lines up with the price's right edge, by the chevron that opened it. */
   @media (min-width: 701px) { .wealth-currency :global(.wealth-currency-menu) { left: auto; right: 0; } }
-  @keyframes wealth-menu-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
   .wealth-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .header-price .slider-hit { flex: 1; min-width: 8rem; margin-top: 0; }
-  .wealth-header h1 { font-size: clamp(1.375rem, 2.4vw, 2rem); font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+  .wealth-header h1 { font-size: var(--title-tool-size); font-weight: var(--title-tool-weight); letter-spacing: var(--title-tool-tracking); line-height: 1.15; }
   /* When Bitcoin's or silver's box is too small for its own label, its name and value sit beside it, over the neighbouring tile. */
   .tile-callout { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: .05em; padding: .2rem .25rem; color: var(--tile-ink); font-size: .75rem; line-height: 1.2; white-space: nowrap; pointer-events: none; visibility: hidden; }
   .tile-callout strong { font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -258,9 +251,9 @@ const sourceFor = (id: AssetId) => id === 'bitcoin' ? snapshot.bitcoin.source : 
   .slider-hit[data-over-thumb] { cursor: grab; }
   .slider-hit[data-dragging] { cursor: grabbing; }
   .cap-slider:focus { outline: none; }
-  .cap-slider::-webkit-slider-runnable-track { height: .5rem; border-radius: 999px; background: linear-gradient(to right, var(--color-accent) var(--fill), var(--track) var(--fill)); }
-  .cap-slider::-moz-range-track { height: .5rem; border-radius: 999px; background: var(--track); }
-  .cap-slider::-moz-range-progress { height: .5rem; border-radius: 999px; background: var(--color-accent); }
+  .cap-slider::-webkit-slider-runnable-track { height: .5rem; border-radius: var(--radius-pill); background: linear-gradient(to right, var(--color-accent) var(--fill), var(--track) var(--fill)); }
+  .cap-slider::-moz-range-track { height: .5rem; border-radius: var(--radius-pill); background: var(--track); }
+  .cap-slider::-moz-range-progress { height: .5rem; border-radius: var(--radius-pill); background: var(--color-accent); }
   .cap-slider::-webkit-slider-thumb { width: var(--thumb); height: var(--thumb); margin-top: calc((.5rem - var(--thumb)) / 2); border: 3px solid var(--color-accent); border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .3); -webkit-appearance: none; appearance: none; transition: transform .15s ease, box-shadow .15s ease; }
   .cap-slider::-moz-range-thumb { width: 1rem; height: 1rem; border: 3px solid var(--color-accent); border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .3); transition: transform .15s ease, box-shadow .15s ease; }
   .slider-hit:is([data-over-thumb], [data-dragging]) .cap-slider::-webkit-slider-thumb { transform: scale(1.1); }
@@ -277,10 +270,6 @@ const sourceFor = (id: AssetId) => id === 'bitcoin' ? snapshot.bitcoin.source : 
   /* One panel: the sources, wide enough for their links. Narrow screens keep the shared drawer's widths. */
   @media (min-width: 900px) { .method-dialog { --drawer-width: 440px; } }
   /* The close button copies the site menu's: same size, colours and bold ✕, in the exact spot the menu's sits. */
-  .method-dialog .method-header { gap: 1rem; min-height: 0; padding-top: var(--menu-control-top); padding-right: var(--menu-control-right); }
-  .method-close { display: flex; flex: none; align-items: center; justify-content: center; width: var(--menu-control-size); height: var(--menu-control-size); padding: 0; border: 0; border-radius: 50%; background: var(--menu-control-bg); color: var(--menu-control-ink); cursor: pointer; }
-  @media (max-width: 700px) { .method-close svg { width: 20px; height: 20px; } }
-  .method-header h2 { color: var(--color-ink-muted); font-size: 1.5rem; line-height: 1.2; font-weight: 600; }
   .method-dialog h2:focus { outline: none; }
   .method-body { padding: 0 28px max(28px, env(safe-area-inset-bottom)); }
   .method-body .method-content { max-width: none; padding: 0; font-size: 1rem; }
@@ -333,7 +322,7 @@ const sourceFor = (id: AssetId) => id === 'bitcoin' ? snapshot.bitcoin.source : 
     .simulator-footer { order: 3; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .details-plus, .wealth-help-tooltip, .wealth-currency-chevron { transition: none; }
+    .details-plus, .wealth-currency-chevron { transition: none; }
     .wealth-currency :global(.wealth-currency-menu) { animation: none; }
       .cap-slider::-webkit-slider-thumb, .cap-slider::-moz-range-thumb { transition: none; }
         }

@@ -213,7 +213,7 @@ const lastDate = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short'
   .chart-tab-toggle:hover .chart-setting-label { color: var(--menu-primary-ink); }
   .chart-switch-control { display: flex; align-items: center; gap: .5rem; }
   .chart-switch-state { color: var(--menu-link-ink); font-size: .8125rem; }
-  .chart-switch-track { position: relative; flex-shrink: 0; width: 48px; height: 28px; border-radius: 999px; background: var(--menu-option-hover); transition: background-color 150ms ease; }
+  .chart-switch-track { position: relative; flex-shrink: 0; width: 48px; height: 28px; border-radius: var(--radius-pill); background: var(--menu-option-hover); transition: background-color 150ms ease; }
   .chart-switch-track::after { content: ''; position: absolute; inset-block-start: 4px; inset-inline-start: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--menu-ink); transition: inset-inline-start 150ms ease; }
   :is([data-price-tab-toggle], [data-high-low-toggle])[aria-checked="true"] .chart-switch-track { background: var(--color-accent); }
   :is([data-price-tab-toggle], [data-high-low-toggle])[aria-checked="true"] .chart-switch-track::after { inset-inline-start: 24px; background: #101820; }
@@ -284,7 +284,7 @@ const lastDate = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short'
   /* Let zooming curves rise behind the price; the tracker clips at the page edges. */
   .price-chart { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; outline: none; }
   /* Keep the plot frameless on touch; indicate keyboard focus with a short line. */
-  .chart-plot:has(.price-chart:focus-visible)::after { content: ''; position: absolute; top: .75rem; left: var(--tracker-gutter, 1rem); width: 2.5rem; height: 3px; border-radius: 999px; background: var(--color-emphasis-ink); pointer-events: none; }
+  .chart-plot:has(.price-chart:focus-visible)::after { content: ''; position: absolute; top: .75rem; left: var(--tracker-gutter, 1rem); width: 2.5rem; height: 3px; border-radius: var(--radius-pill); background: var(--color-emphasis-ink); pointer-events: none; }
   /* Animate small composited layers independently of the full history SVG. */
   /* With JavaScript, the server-rendered curve waits for the script so it can draw in instead of popping. */
   .price-chart[data-chart-pending] :is([data-chart-line], [data-chart-area]) { visibility: hidden; }
@@ -337,15 +337,15 @@ const lastDate = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short'
   /* Keep the controls in the space reserved beneath the plot. */
   .chart-controls { position: absolute; z-index: 1; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: stretch; gap: .5rem; width: calc(100% - 2 * var(--tracker-gutter, 1rem)); max-width: 48rem; }
   .chart-controls[hidden] { display: none; }
-  .range-bar, .chart-settings-trigger { padding: .25rem; border-radius: 999px; background: rgb(var(--color-ink-rgb) / .055); }
+  .range-bar, .chart-settings-trigger { padding: .25rem; border-radius: var(--radius-pill); background: rgb(var(--color-ink-rgb) / .055); }
   .range-bar { position: relative; display: flex; flex: 1; min-width: 0; align-items: stretch; gap: .25rem; margin: 0; }
   /* The pill keeps the full control height; a thinner rail behind it makes it read as sliding along a track. */
   .range-bar { background: none; }
-  .range-bar::before { content: ""; position: absolute; inset: .5rem 0; border-radius: 999px; background: rgb(var(--color-ink-rgb) / .055); pointer-events: none; }
+  .range-bar::before { content: ""; position: absolute; inset: .5rem 0; border-radius: var(--radius-pill); background: rgb(var(--color-ink-rgb) / .055); pointer-events: none; }
   /* The menu button matches the pill's 36px height; an invisible ring keeps a 44px tap target. */
   .chart-settings { position: relative; display: flex; align-items: center; flex: 0 0 36px; }
   .chart-settings-trigger { position: relative; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; color: var(--color-ink-muted); cursor: pointer; list-style: none; }
-  .chart-settings-trigger::after { content: ""; position: absolute; inset: -4px; border-radius: 999px; }
+  .chart-settings-trigger::after { content: ""; position: absolute; inset: -4px; border-radius: var(--radius-pill); }
   .chart-settings-trigger svg { width: 18px; height: 18px; }
   .chart-settings-trigger::-webkit-details-marker { display: none; }
   .chart-settings-trigger:hover { background: var(--hover-tint); color: var(--color-ink); }
@@ -358,12 +358,12 @@ const lastDate = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short'
   .chart-scale-choice input:checked + span { color: #101820; background: var(--color-accent); font-weight: 600; }
   .chart-scale-choice input:focus-visible + span { outline: 2px solid var(--color-accent); outline-offset: 2px; }
   .currency-status { margin-top: .375rem; color: var(--color-ink-muted); font-size: .75rem; }
-  .range-pill { position: absolute; left: 0; top: 0; border-radius: 999px; background: var(--color-surface); box-shadow: var(--shadow-card); pointer-events: none; transition: transform 260ms cubic-bezier(.215, .61, .355, 1), width 260ms cubic-bezier(.215, .61, .355, 1), height 260ms cubic-bezier(.215, .61, .355, 1); }
+  .range-pill { position: absolute; left: 0; top: 0; border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-card); pointer-events: none; transition: transform 260ms cubic-bezier(.215, .61, .355, 1), width 260ms cubic-bezier(.215, .61, .355, 1), height 260ms cubic-bezier(.215, .61, .355, 1); }
   .range-pill[hidden] { display: none; }
   .range-bar[data-dragging="true"] { cursor: grabbing; }
   .range-bar[data-dragging="true"] .range-pill { box-shadow: var(--shadow-card-hover); transition: none; }
-  .range-slot { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; border-radius: 999px; }
-  .range-select { width: 100%; min-height: 36px; padding-inline: .25rem; font-size: .875rem; font-variant-numeric: tabular-nums; color: var(--color-ink-muted); border-radius: 999px; transition: color 200ms ease-out, font-weight 200ms ease-out; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .range-slot { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; border-radius: var(--radius-pill); }
+  .range-select { width: 100%; min-height: 36px; padding-inline: .25rem; font-size: .875rem; font-variant-numeric: tabular-nums; color: var(--color-ink-muted); border-radius: var(--radius-pill); transition: color 200ms ease-out, font-weight 200ms ease-out; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   /* Reserve both gesture axes only on the selected, adjustable pill. */
   .range-slot[data-selected="true"]:not([data-range-slot="all"]) { touch-action: none; }
   /* Equal side columns center each chevron between the label and pill edge. */
@@ -373,11 +373,11 @@ const lastDate = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short'
   [data-range-label] { display: inline-block; }
   .range-slot[data-highlighted="true"] .range-select { color: var(--color-emphasis-ink); font-weight: 700; cursor: grab; }
   .range-bar[data-dragging="true"] .range-select { cursor: grabbing; }
-  .range-step { grid-row: 1; justify-self: center; z-index: 1; display: flex; justify-content: center; align-items: center; width: 100%; max-width: 20px; height: 100%; border-radius: 999px; visibility: hidden; opacity: 0; color: var(--color-accent); transition: opacity 180ms ease-out, visibility 0s linear 180ms; }
+  .range-step { grid-row: 1; justify-self: center; z-index: 1; display: flex; justify-content: center; align-items: center; width: 100%; max-width: 20px; height: 100%; border-radius: var(--radius-pill); visibility: hidden; opacity: 0; color: var(--color-accent); transition: opacity 180ms ease-out, visibility 0s linear 180ms; }
   .range-step svg { position: relative; max-width: 100%; transition: transform 150ms ease-out; }
   /* Hover and press feedback: an accent halo behind the chevron, a nudge toward the step direction, and a squeeze on press. */
   .range-step { position: relative; --step-nudge: 0px; }
-  .range-step::before { content: ""; position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 16%, transparent); transform: translate(-50%, -50%) scale(.6); opacity: 0; transition: opacity 150ms ease-out, transform 150ms ease-out, background-color 100ms ease-out; pointer-events: none; }
+  .range-step::before { content: ""; position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-accent) 16%, transparent); transform: translate(-50%, -50%) scale(.6); opacity: 0; transition: opacity 150ms ease-out, transform 150ms ease-out, background-color 100ms ease-out; pointer-events: none; }
   .range-step[data-range-step="1"]:hover { --step-nudge: -1.5px; }
   .range-step[data-range-step="-1"]:hover { --step-nudge: 1.5px; }
   .range-step:hover svg { transform: translateY(var(--step-nudge)); }
@@ -403,7 +403,7 @@ const lastDate = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short'
   .bitcoin-tracker[data-price-only] .price-currency-picker { margin-inline: auto; }
   /* About three quarters of the screen's width, capped by its height on wide, short screens. */
   .bitcoin-tracker[data-price-only] .price-currency-trigger { --price-size: min(calc(136vw / var(--price-chars, 1)), 46vh); pointer-events: none; }
-  .price-only-exit { position: fixed; z-index: 3; top: max(1rem, env(safe-area-inset-top, 0px)); right: max(var(--tracker-gutter, 1rem), env(safe-area-inset-right, 0px)); display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px; color: var(--color-ink-muted); background: rgb(var(--color-ink-rgb) / .055); cursor: pointer; transition: opacity 250ms ease, background-color 150ms ease, color 150ms ease; }
+  .price-only-exit { position: fixed; z-index: 3; top: max(1rem, env(safe-area-inset-top, 0px)); right: max(var(--tracker-gutter, 1rem), env(safe-area-inset-right, 0px)); display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--radius-pill); color: var(--color-ink-muted); background: rgb(var(--color-ink-rgb) / .055); cursor: pointer; transition: opacity 250ms ease, background-color 150ms ease, color 150ms ease; }
   .price-only-exit:hover { color: var(--color-ink); background: var(--hover-tint); }
   .price-only-exit[hidden] { display: none; }
   .bitcoin-tracker[data-fullscreen-idle] .price-only-exit { opacity: 0; pointer-events: none; }

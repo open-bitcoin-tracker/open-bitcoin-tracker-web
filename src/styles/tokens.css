@@ -103,11 +103,31 @@ html.dark {
   /* Standard card shape: square corners, divider border, surface background. */
   --card-border: 1px solid var(--color-divider);
   --card-bg: var(--color-surface);
+  --radius-card: 0;
   --color-media-accent: #ff981e;
   --color-media-focus: #ffc477;
+
+  /* Radius scale. Cards and panels are square (--radius-card); everything that is pressed or picked uses one of these.
+     --radius-pill: chips, toggles, swatches · --radius-option: menu options and small badges ·
+     --radius-control-small / --radius-control: rectangular buttons and fields · --radius-md / --radius-lg: tooltips and dropdown panels. */
+  --radius-pill: 999px;
   --radius-control: 14px;
   --radius-control-small: 9px;
-  --radius-option: .5rem;
+  --radius-option: .625rem;
+
+  /* Page layouts. Every page is one of three kinds:
+     tool pages (Halving, Global Wealth): full width up to --page-max-tool, --page-gutter-tool on the sides, the title on the menu button's row;
+     document pages (About, Privacy, Android About): a centred reading column (.document-container), the title on the menu button's row;
+     showcase pages (home, Android app, Bitcoin & the Dollar, Earth, Video mode): their own composition. */
+  --page-max-tool: 120rem;
+  --page-gutter-tool: clamp(1rem, 3vw, 2.5rem);
+  /* Titles: tool pages use a compact title so the chart keeps its height; document pages a large display title. */
+  --title-tool-size: clamp(1.375rem, 2.4vw, 2rem);
+  --title-tool-weight: 650;
+  --title-tool-tracking: -.03em;
+  --title-document-size: clamp(2.75rem, 6vw, 4.5rem);
+  /* Settings controls that sit in a header row (chips, pills, toggles). */
+  --control-chip-height: 36px;
   --duration-drawer: 300ms;
   --ease-drawer-in: cubic-bezier(.22, 1, .36, 1);
   --ease-drawer-out: cubic-bezier(.64, 0, .78, 0);

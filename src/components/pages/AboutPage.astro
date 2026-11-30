@@ -69,15 +69,7 @@ const links = {
 </Layout>
 
 <style>
-  .document-header {
-    --about-title-size: clamp(2.75rem, 6vw, 4.5rem);
-    padding-top: max(0px, calc(var(--menu-control-top) + (var(--menu-control-size) - var(--about-title-size) * 1.1) / 2));
-  }
-  .document-title { font-size: var(--about-title-size); margin-bottom: 0; overflow-wrap: anywhere; }
-  @media (max-width: 700px) {
-    .document-header { --about-title-size: clamp(2rem, 6vw, 2.75rem); }
-    .document-title { padding-right: calc(var(--menu-control-size) + .5rem); }
-  }
+  .document-title { margin-bottom: 0; }
   .about-prose { color: var(--color-ink-muted); font-size: 1.0625rem; line-height: 1.85; }
   .about-prose p { margin: 0 0 1rem; }
   .about-content section + section { margin-top: 3rem; }
@@ -91,7 +83,7 @@ const links = {
   .about-profile-links a {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 3rem; min-height: 44px; padding: .625rem 1rem;
-    border: 1px solid var(--color-divider); border-radius: .75rem;
+    border: 1px solid var(--color-divider); border-radius: var(--radius-md);
     background: var(--color-surface); font-weight: 600; line-height: 1.2; text-decoration: none;
   }
   .about-profile-links a:hover { background: var(--hover-tint); border-color: var(--color-ink-muted); }

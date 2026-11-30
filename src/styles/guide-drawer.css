@@ -56,5 +56,17 @@
   .guide-drawer[open], .guide-drawer[open][data-closing],
   .guide-drawer--right[open], .guide-drawer--right[open][data-closing],
   .guide-drawer--right[open]::backdrop, .guide-drawer--right[open][data-closing]::backdrop { animation: none; }
-  .guide-drawer, .guide-drawer .guide-drawer-detail, .guide-drawer .guide-drawer-section { transition: none; }
+  .guide-drawer, .guide-drawer .guide-drawer-detail, .guide-drawer .guide-drawer-section, .guide-trigger-tooltip { transition: none; }
 }
+
+/* The button that opens a tool page's drawer sits just left of the site menu button and copies it: same size, colours and row.
+   Its close button sits exactly where the menu's close button does. Used by Halving Cycles and Global Wealth. */
+.guide-trigger { position: fixed; top: var(--menu-control-top); left: calc(var(--menu-viewport-width) - var(--menu-control-right) - var(--menu-control-size) * 2 - .75rem); z-index: 49; display: grid; place-items: center; width: var(--menu-control-size); height: var(--menu-control-size); padding: 0; border: 0; border-radius: 50%; background: var(--menu-control-bg); color: var(--menu-control-ink); font-size: 1.5rem; font-weight: 650; line-height: 1; cursor: pointer; }
+.guide-trigger[hidden] { display: none; }
+.guide-trigger-tooltip { position: absolute; top: calc(100% + 8px); left: 50%; z-index: 3; width: max-content; padding: 8px 12px; border: 1px solid var(--color-divider); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-ink); font-size: .875rem; font-weight: 400; line-height: 1.5; opacity: 0; visibility: hidden; transform: translateX(-50%); pointer-events: none; transition: opacity 120ms ease, visibility 0s 120ms; }
+.guide-trigger:is(:hover, :focus-visible):not([data-tooltip-dismissed]) .guide-trigger-tooltip { opacity: 1; visibility: visible; transition-delay: 150ms; }
+@media (hover: none) { .guide-trigger-tooltip { display: none; } }
+.guide-drawer .guide-drawer-header--menu { gap: 1rem; min-height: 0; padding-top: var(--menu-control-top); padding-right: var(--menu-control-right); }
+.guide-drawer .guide-drawer-header--menu h2 { color: var(--color-ink-muted); font-size: 1.5rem; line-height: 1.2; font-weight: 600; }
+.guide-drawer-close--menu { display: flex; flex: none; align-items: center; justify-content: center; width: var(--menu-control-size); height: var(--menu-control-size); padding: 0; border: 0; border-radius: 50%; background: var(--menu-control-bg); color: var(--menu-control-ink); cursor: pointer; }
+@media (max-width: 700px) { .guide-drawer-close--menu svg { width: 20px; height: 20px; } }

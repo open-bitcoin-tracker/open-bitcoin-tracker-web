@@ -246,14 +246,14 @@ const clientCopy = Object.fromEntries(['projected', 'recorded', 'stale', 'reduce
   .bitcoin-unit { position: relative; display: inline-block; font-size: max(.45em, .625rem); letter-spacing: 0; }
   .bitcoin-share .bitcoin-unit { margin-left: .35em; }
   .sats-label { color: #fff; background: transparent; font: inherit; cursor: default; padding: 0; }
-  .sats-tooltip { position: absolute; top: 50%; left: calc(100% + .5rem); transform: translateY(-50%); z-index: 65; width: min(15rem, calc(100vw - 2rem)); padding: .75rem 1rem; border: 1px solid var(--color-divider); border-radius: .75rem; background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-card-hover); font-size: .875rem; font-weight: 400; line-height: 1.5; letter-spacing: 0; white-space: normal; visibility: hidden; }
+  .sats-tooltip { position: absolute; top: 50%; left: calc(100% + .5rem); transform: translateY(-50%); z-index: 65; width: min(15rem, calc(100vw - 2rem)); padding: .75rem 1rem; border: 1px solid var(--color-divider); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-card-hover); font-size: .875rem; font-weight: 400; line-height: 1.5; letter-spacing: 0; white-space: normal; visibility: hidden; }
   .sats-tooltip[data-positioned] { position: fixed; transform: none; }
   .sats-tooltip::before { content: ''; position: absolute; inset: -.5rem; z-index: -1; }
   .bitcoin-unit:is(:hover, :focus-within):not([data-tooltip-dismissed]) .sats-tooltip { visibility: visible; }
   .share { min-width: 0; padding: var(--supply-padding); border: var(--card-border); background: var(--card-bg); text-align: left; }
   .share-number { color: var(--color-ink); font-size: var(--supply-share-size); font-weight: 600; letter-spacing: -.045em; line-height: 1.2; margin-top: .2em; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .method { width: 100%; max-width: 90rem; margin: var(--supply-gap) auto 0; }
-  .method-trigger { display: flex; align-items: center; justify-content: center; gap: .5rem; width: fit-content; max-width: 100%; min-height: 44px; margin-inline: auto; padding: .625rem 1rem; border: 1px solid var(--color-divider); border-radius: .75rem; background: var(--color-surface); color: var(--color-ink-muted); font-size: clamp(.875rem, .9vw, 1.125rem); line-height: 1.5; transition: border-color .15s ease, color .15s ease; }
+  .method-trigger { display: flex; align-items: center; justify-content: center; gap: .5rem; width: fit-content; max-width: 100%; min-height: 44px; margin-inline: auto; padding: .625rem 1rem; border: 1px solid var(--color-divider); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-ink-muted); font-size: clamp(.875rem, .9vw, 1.125rem); line-height: 1.5; transition: border-color .15s ease, color .15s ease; }
   .method-trigger svg { width: 1.125em; height: 1.125em; flex-shrink: 0; }
   .method-trigger:hover, .method-trigger:focus-visible { border-color: var(--color-ink-muted); color: var(--color-ink); }
   .method-trigger[hidden], .currency-method[hidden] { display: none; }

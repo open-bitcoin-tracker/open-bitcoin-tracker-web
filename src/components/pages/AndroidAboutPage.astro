@@ -116,7 +116,7 @@ const dataSources = dataSourceMeta.map((d, i) => ({ ...d, label: t.about.dataSou
   .about-profile-avatar {
     width: 6rem;
     height: 6rem;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     object-fit: cover;
     flex-shrink: 0;
   }
@@ -131,11 +131,11 @@ const dataSources = dataSourceMeta.map((d, i) => ({ ...d, label: t.about.dataSou
     justify-content: center;
     width: 2.5rem;
     height: 2.5rem;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     transition: background-color 0.15s ease;
   }
   .about-profile-link:hover {
-    background: rgb(var(--color-ink-rgb) / 0.06);
+    background: var(--hover-tint);
   }
   .about-profile-icon {
     width: 1.5rem;
@@ -145,7 +145,7 @@ const dataSources = dataSourceMeta.map((d, i) => ({ ...d, label: t.about.dataSou
   }
 
   .about-profile-header {
-    font-size: 1.125rem;
+    font-size: 1.25rem;
     font-weight: 600;
     color: var(--color-ink);
     margin: 1.5rem 0 0;
@@ -153,11 +153,10 @@ const dataSources = dataSourceMeta.map((d, i) => ({ ...d, label: t.about.dataSou
   }
 
   .about-section-header {
-    font-size: 1.125rem;
+    font-size: 1.25rem;
     font-weight: 600;
     color: var(--color-ink);
     margin: 2rem 0 0.625rem;
-    padding-left: 0.25rem;
   }
   .about-section-header:first-of-type {
     margin-top: 0;
@@ -172,7 +171,6 @@ const dataSources = dataSourceMeta.map((d, i) => ({ ...d, label: t.about.dataSou
 
   .about-note {
     margin: 0 0 0.875rem;
-    padding-left: 0.25rem;
     font-size: 0.875rem;
     line-height: 1.5;
     color: var(--color-ink-muted);
@@ -191,7 +189,7 @@ const dataSources = dataSourceMeta.map((d, i) => ({ ...d, label: t.about.dataSou
     border-top: 1px solid var(--color-divider);
   }
   .about-tile:hover {
-    background: rgb(var(--color-ink-rgb) / 0.04);
+    background: var(--hover-tint);
   }
 
   .about-tile-label {

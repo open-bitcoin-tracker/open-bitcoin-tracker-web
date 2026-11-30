@@ -36,7 +36,7 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
     <!-- With a saved currency other than US dollars, hide the dollar drawing before it paints; the script redraws it converted. -->
     <script is:inline>try { var saved = JSON.parse(localStorage.getItem('bitcoin-tracker-display') || 'null'); if (saved && saved.currency && saved.currency !== 'USD') document.currentScript.parentElement.setAttribute('data-converting', ''); } catch (error) {}</script>
     <!-- Beside the menu button, like Global Wealth's: opens how the chart is built. -->
-    <button type="button" class="halving-help" data-help-trigger aria-haspopup="dialog" aria-controls="halving-help-dialog" aria-label={t.helpTitle} hidden><span aria-hidden="true">?</span><span class="halving-help-tooltip" aria-hidden="true">{t.helpTitle}</span></button>
+    <button type="button" class="halving-help guide-trigger" data-help-trigger aria-haspopup="dialog" aria-controls="halving-help-dialog" aria-label={t.helpTitle} hidden><span aria-hidden="true">?</span><span class="guide-trigger-tooltip" aria-hidden="true">{t.helpTitle}</span></button>
     <header class="halving-header">
       <h1>{t.title}</h1>
       <div class="cycle-legend" role="group" aria-label={t.cyclesLabel}>
@@ -53,7 +53,7 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
           <span data-currency-value>USD</span>
           <svg class="halving-currency-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
-        <CurrencyOptions id="halving-currency-options" locale={lang} class="halving-currency-menu" label={currencyLabel} />
+        <CurrencyOptions id="halving-currency-options" locale={lang} class="halving-currency-menu currency-panel" label={currencyLabel} />
         <select data-currency hidden disabled aria-label={currencyLabel}>{currencies.map((code) => <option value={code}>{code}</option>)}</select>
       </div>
     </header>
@@ -114,9 +114,9 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
     <dialog id="halving-help-dialog" class="help-dialog guide-drawer guide-drawer--right" data-help-dialog aria-labelledby="halving-help-title">
       <div class="guide-drawer-panels">
         <section class="guide-drawer-overview" data-help-overview>
-          <header class="help-header guide-drawer-header">
+          <header class="help-header guide-drawer-header guide-drawer-header--menu">
             <h2 id="halving-help-title" data-help-title tabindex="-1">{t.helpTitle}</h2>
-            <button type="button" class="help-close" data-help-close aria-label={t.closeHelp}><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07" /></svg></button>
+            <button type="button" class="help-close guide-drawer-close--menu" data-help-close aria-label={t.closeHelp}><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07" /></svg></button>
           </header>
           <div class="help-body guide-drawer-scroll" data-help-body>
             <p id="halving-note" data-note>{interpolate(t.note, { year, price: referencePrice })}</p>
@@ -144,10 +144,10 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
     display: flex;
     flex-direction: column;
     width: 100%;
-    max-width: 120rem;
+    max-width: var(--page-max-tool);
     min-height: 100dvh;
     margin: 0 auto;
-    padding: var(--menu-control-top) clamp(1rem, 3vw, 2.5rem) var(--halving-gap);
+    padding: var(--menu-control-top) var(--page-gutter-tool) var(--halving-gap);
     /* The current cycle is the accent; older cycles step back in ink so the newest reads first. */
     --cycle-0: var(--color-accent);
     --cycle-1: rgb(var(--color-ink-rgb) / .7);
@@ -161,22 +161,20 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
 
   /* The title and the cycle toggles share the menu button's row. */
   .halving-header { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem clamp(1rem, 2.5vw, 2.5rem); min-height: var(--menu-control-size); margin-bottom: var(--halving-gap); padding-right: var(--header-controls-room); }
-  .halving-header h1 { font-size: clamp(1.375rem, 2.4vw, 2rem); font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+  .halving-header h1 { font-size: var(--title-tool-size); font-weight: var(--title-tool-weight); letter-spacing: var(--title-tool-tracking); line-height: 1.15; }
   .cycle-legend { display: flex; flex-wrap: wrap; gap: .375rem; padding-left: clamp(1rem, 2.5vw, 2.5rem); border-left: 1px solid var(--color-divider); }
-  .cycle-chip { display: inline-flex; align-items: center; gap: .5rem; min-height: 36px; padding: 0 .875rem; border-radius: 999px; background: rgb(var(--color-ink-rgb) / .055); color: var(--color-ink); font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: color 150ms ease, background-color 150ms ease, opacity 150ms ease; }
+  .cycle-chip { display: inline-flex; align-items: center; gap: .5rem; min-height: var(--control-chip-height); padding: 0 .875rem; border-radius: var(--radius-pill); background: rgb(var(--color-ink-rgb) / .055); color: var(--color-ink); font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: color 150ms ease, background-color 150ms ease, opacity 150ms ease; }
   .cycle-chip:hover { background: var(--hover-tint); }
   .cycle-chip[aria-pressed="false"] { color: var(--color-ink-muted); background: none; box-shadow: inset 0 0 0 1px var(--color-divider); }
   /* The currency control sits after the toggles in the same pill shape, so the header reads as one row of settings. */
   .halving-currency { position: relative; margin-left: auto; }
-  .halving-currency-trigger { display: inline-flex; align-items: center; gap: .25rem; min-height: 36px; padding: 0 .625rem 0 .875rem; border-radius: 999px; background: rgb(var(--color-ink-rgb) / .055); color: var(--color-ink); font-size: .875rem; font-weight: 600; letter-spacing: .02em; cursor: pointer; transition: background-color 150ms ease; }
+  .halving-currency-trigger { display: inline-flex; align-items: center; gap: .25rem; min-height: var(--control-chip-height); padding: 0 .625rem 0 .875rem; border-radius: var(--radius-pill); background: rgb(var(--color-ink-rgb) / .055); color: var(--color-ink); font-size: .875rem; font-weight: 600; letter-spacing: .02em; cursor: pointer; transition: background-color 150ms ease; }
   .halving-currency-trigger:disabled { cursor: default; color: var(--color-ink-muted); }
   .halving-currency-trigger:not(:disabled):hover { background: var(--hover-tint); }
   .halving-currency-chevron { color: var(--color-ink-muted); transition: rotate 200ms var(--ease-out); }
   .halving-currency-trigger[aria-expanded='true'] .halving-currency-chevron { rotate: 180deg; }
-  .halving-currency :global(.halving-currency-menu) { position: absolute; top: calc(100% + .5rem); right: 0; z-index: 20; width: min(21rem, calc(100vw - 2rem)); max-height: min(30rem, calc(100dvh - 9rem)); padding: .5rem; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--menu-dropdown-border); border-radius: var(--radius-lg); color: var(--menu-ink); background: var(--menu-dropdown-bg); box-shadow: var(--menu-dropdown-shadow); animation: halving-menu-enter 160ms var(--ease-out); }
-  .halving-currency :global(.halving-currency-menu[hidden]) { display: none; }
-  @keyframes halving-menu-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-  .cycle-swatch { width: 14px; height: 3px; border-radius: 999px; background: var(--cycle-color); transition: opacity 150ms ease; }
+  .halving-currency :global(.halving-currency-menu) { right: 0; }
+  .cycle-swatch { width: 14px; height: 3px; border-radius: var(--radius-pill); background: var(--cycle-color); transition: opacity 150ms ease; }
   .cycle-chip[aria-pressed="false"] .cycle-swatch { opacity: .3; }
 
   .halving-figure { display: flex; flex-direction: column; flex: 1; min-height: 20rem; margin: 0; }
@@ -193,7 +191,7 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
 
   .halving-plot { position: relative; min-height: 0; border-bottom: 1px solid var(--color-divider); cursor: crosshair; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; outline: none; }
   /* Keyboard focus shows as a short accent line, like the price chart. */
-  .halving-plot:focus-visible::after { content: ''; position: absolute; top: -.5rem; left: 0; width: 2.5rem; height: 3px; border-radius: 999px; background: var(--color-emphasis-ink); }
+  .halving-plot:focus-visible::after { content: ''; position: absolute; top: -.5rem; left: 0; width: 2.5rem; height: 3px; border-radius: var(--radius-pill); background: var(--color-emphasis-ink); }
   .halving-svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
   .halving-svg :global(.grid-line) { stroke: var(--color-divider); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .halving-svg :global(.grid-line--day) { stroke-dasharray: 2 4; }
@@ -220,7 +218,7 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .readout-day { margin-bottom: .5rem; color: var(--color-ink-muted); font-size: .6875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
   .readout-rows { display: grid; grid-template-columns: auto auto auto; align-items: baseline; gap: .375rem .875rem; font-size: .875rem; font-variant-numeric: tabular-nums; }
   .readout-rows :global(dt) { display: flex; align-items: center; gap: .4rem; font-weight: 600; }
-  .readout-rows :global(dt::before) { content: ''; width: 10px; height: 3px; border-radius: 999px; background: var(--cycle-color); }
+  .readout-rows :global(dt::before) { content: ''; width: 10px; height: 3px; border-radius: var(--radius-pill); background: var(--cycle-color); }
   .readout-rows :global(dt[data-projection]) { font-weight: 500; }
   .readout-rows :global(dt[data-projection]::before) { height: 0; border-top: 2px dashed var(--color-accent); border-radius: 0; background: none; }
   .readout-rows :global(dd) { margin: 0; text-align: end; }
@@ -233,25 +231,16 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   /* With the note in the help drawer, the footer holds only the chart's controls, on the right. */
   /* The controls sit on the right; on phones they wrap onto a second row that stays right-aligned too. */
   .halving-footer { justify-content: flex-end; }
-  .toggle-button { display: inline-flex; align-items: center; gap: .5rem; min-height: 36px; padding: 0 .875rem; border-radius: 999px; color: var(--color-ink-muted); font-size: .8125rem; font-weight: 600; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--color-divider); cursor: pointer; transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+  .toggle-button { display: inline-flex; align-items: center; gap: .5rem; min-height: var(--control-chip-height); padding: 0 .875rem; border-radius: var(--radius-pill); color: var(--color-ink-muted); font-size: .8125rem; font-weight: 600; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--color-divider); cursor: pointer; transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
   .toggle-button:not(:disabled):hover { color: var(--color-ink); }
   .toggle-button[aria-pressed="true"] { color: var(--color-emphasis-ink); background: var(--color-surface); box-shadow: var(--shadow-card); }
   .toggle-button:disabled { cursor: default; opacity: .5; }
   .toggle-button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
   /* A dot, as the labels mark each top and bottom. */
-  .halving-help { position: fixed; top: var(--menu-control-top); left: calc(var(--menu-viewport-width) - var(--menu-control-right) - var(--menu-control-size) * 2 - .75rem); z-index: 49; display: grid; place-items: center; width: var(--menu-control-size); height: var(--menu-control-size); padding: 0; border: 0; border-radius: 50%; background: var(--menu-control-bg); color: var(--menu-control-ink); font-size: 1.5rem; font-weight: 650; line-height: 1; cursor: pointer; }
-  .halving-help[hidden] { display: none; }
-  .halving-help-tooltip { position: absolute; top: calc(100% + 8px); left: 50%; z-index: 3; width: max-content; padding: 8px 12px; border: 1px solid var(--color-divider); border-radius: 12px; background: var(--color-surface); color: var(--color-ink); font-size: .875rem; font-weight: 400; line-height: 1.5; opacity: 0; visibility: hidden; transform: translateX(-50%); pointer-events: none; transition: opacity 120ms ease, visibility 0s 120ms; }
-  .halving-help:is(:hover, :focus-visible):not([data-tooltip-dismissed]) .halving-help-tooltip { opacity: 1; visibility: visible; transition-delay: 150ms; }
-  @media (hover: none) { .halving-help-tooltip { display: none; } }
   /* Like the site menu, release the scrollbar gutter so the drawer reaches the right edge. */
   :global(html.halving-help-open) { overflow: hidden; scrollbar-gutter: auto; }
   @media (min-width: 900px) { .help-dialog { --drawer-width: 440px; } }
   /* The close button copies the site menu's: same size, colours and bold ✕, in the exact spot the menu's sits. */
-  .help-dialog .help-header { gap: 1rem; min-height: 0; padding-top: var(--menu-control-top); padding-right: var(--menu-control-right); }
-  .help-close { display: flex; flex: none; align-items: center; justify-content: center; width: var(--menu-control-size); height: var(--menu-control-size); padding: 0; border: 0; border-radius: 50%; background: var(--menu-control-bg); color: var(--menu-control-ink); cursor: pointer; }
-  @media (max-width: 700px) { .help-close svg { width: 20px; height: 20px; } }
-  .help-header h2 { color: var(--color-ink-muted); font-size: 1.5rem; line-height: 1.2; font-weight: 600; }
   .help-dialog h2:focus { outline: none; }
   .help-body { display: grid; align-content: start; gap: 1rem; padding: 0 28px max(28px, env(safe-area-inset-bottom)); color: var(--color-ink-muted); font-size: 1rem; line-height: 1.75; }
   .help-body p[hidden] { display: none; }
@@ -269,7 +258,7 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .projection-menu { position: absolute; right: 0; bottom: calc(100% + .5rem); z-index: 20; width: min(20rem, calc(100vw - 2rem)); padding: .5rem; border: 1px solid var(--menu-dropdown-border); border-radius: var(--radius-lg); color: var(--menu-ink); background: var(--menu-dropdown-bg); box-shadow: var(--menu-dropdown-shadow); animation: projection-menu-enter 160ms var(--ease-out); }
   .projection-menu[hidden] { display: none; }
   @keyframes projection-menu-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-  .projection-option { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 52px; padding: .625rem .75rem; border-radius: .625rem; color: var(--menu-link-ink); text-align: start; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; }
+  .projection-option { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 52px; padding: .625rem .75rem; border-radius: var(--radius-option); color: var(--menu-link-ink); text-align: start; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; }
   /* The site's menu-option pattern (see tokens.css): options sit apart, hover is a neutral tint, and the chosen one carries the accent and a check. */
   .projection-option + .projection-option { margin-top: .1875rem; }
   .projection-option:hover, .projection-option:focus-visible { color: var(--menu-primary-ink); background: var(--menu-option-hover); }
@@ -284,10 +273,10 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   /* The band fades in when the projection appears or changes basis. */
   .halving-page[data-projection-entering] :global(:is(.projection-band, .projection-line, .projection-end)) { animation: projection-in 500ms ease; }
   @keyframes projection-in { from { opacity: 0; } }
-  .segmented { display: flex; gap: .125rem; margin: 0; padding: .1875rem; border: 0; border-radius: 999px; background: rgb(var(--color-ink-rgb) / .055); }
+  .segmented { display: flex; gap: .125rem; margin: 0; padding: .1875rem; border: 0; border-radius: var(--radius-pill); background: rgb(var(--color-ink-rgb) / .055); }
   .segmented label { position: relative; cursor: pointer; }
   .segmented input { position: absolute; opacity: 0; pointer-events: none; }
-  .segmented label span { display: grid; place-items: center; min-width: 4.5rem; min-height: 30px; padding: 0 .875rem; border-radius: 999px; color: var(--color-ink-muted); font-size: .8125rem; font-weight: 600; white-space: nowrap; transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+  .segmented label span { display: grid; place-items: center; min-width: 4.5rem; min-height: 30px; padding: 0 .875rem; border-radius: var(--radius-pill); color: var(--color-ink-muted); font-size: .8125rem; font-weight: 600; white-space: nowrap; transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
   .segmented label:hover span { color: var(--color-ink); }
   .segmented input:checked + span { color: var(--color-emphasis-ink); background: var(--color-surface); box-shadow: var(--shadow-card); }
   .segmented input:focus-visible + span { outline: 2px solid var(--color-accent); outline-offset: 1px; }
