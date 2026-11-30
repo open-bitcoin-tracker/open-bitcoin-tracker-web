@@ -131,6 +131,7 @@ export const tr: Dict = {
     fx: "Para birimi dönüşümleri",
     ecb: "Avrupa Merkez Bankası referans döviz kurları",
     earthSources: "Hesaplama ve harita kaynakları aracın Hakkında panelinde",
+    halvingSources: "Yukarıdaki geçmiş fiyatlar ve döviz çevirileri, her halving gününden itibaren sayılır ({blocks} numaralı bloklar)",
     contributeHeading: "Açık kaynak. Katkına açık.",
     contributeIntro: "Kodu incele, bir araç öner, hata bildir veya çevirilere yardım et.",
     repositories: "Kod depoları {website} ve {app} için ayrı tutuluyor.",

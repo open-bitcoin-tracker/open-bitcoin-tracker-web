@@ -2,10 +2,10 @@ import { DAY_MS, type HistoryPoint } from './bitcoin-chart.ts';
 
 /** UTC days of the halvings at blocks 210,000, 420,000, 630,000 and 840,000. */
 export const HALVINGS = [
-  { year: 2012, date: '2012-11-28' },
-  { year: 2016, date: '2016-07-09' },
-  { year: 2020, date: '2020-05-11' },
-  { year: 2024, date: '2024-04-20' },
+  { year: 2012, date: '2012-11-28', block: 210_000 },
+  { year: 2016, date: '2016-07-09', block: 420_000 },
+  { year: 2020, date: '2020-05-11', block: 630_000 },
+  { year: 2024, date: '2024-04-20', block: 840_000 },
 ] as const;
 
 export interface CyclePoint {

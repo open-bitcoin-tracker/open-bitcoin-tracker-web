@@ -131,6 +131,7 @@ export const vi: Dict = {
     fx: "Chuyển đổi tiền tệ",
     ecb: "Tỷ giá tham chiếu của Ngân hàng Trung ương châu Âu",
     earthSources: "Cách tính và nguồn bản đồ trong mục Giới thiệu của công cụ",
+    halvingSources: "Giá lịch sử và quy đổi tiền tệ ở trên, tính từ ngày của mỗi lần halving (các khối {blocks})",
     contributeHeading: "Mã nguồn mở. Luôn chào đón đóng góp.",
     contributeIntro: "Đọc mã nguồn, đề xuất công cụ, báo lỗi hoặc hỗ trợ dịch thuật.",
     repositories: "Kho mã nguồn của {website} và {app} được quản lý riêng.",

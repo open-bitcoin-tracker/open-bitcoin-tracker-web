@@ -131,6 +131,7 @@ export const ja: Dict = {
     fx: "通貨換算",
     ecb: "欧州中央銀行の参考為替レート",
     earthSources: "計算方法と地図の出典はツール内の概要パネルで確認できます",
+    halvingSources: "上記の過去価格と通貨換算を使用し、各半減期の日（ブロック {blocks}）から日数を数えています",
     contributeHeading: "オープンソース。コントリビューション歓迎。",
     contributeIntro: "コードの確認、ツールの提案、バグ報告、翻訳への協力を歓迎します。",
     repositories: "{website}と{app}には、それぞれ専用のリポジトリがあります。",

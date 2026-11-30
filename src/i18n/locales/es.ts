@@ -131,6 +131,7 @@ export const es: Dict = {
     fx: "Conversión de divisas",
     ecb: "Tipos de cambio de referencia del Banco Central Europeo",
     earthSources: "Cálculo y fuentes del mapa en el panel de información de la herramienta",
+    halvingSources: "Los precios históricos y conversiones de moneda de arriba, contados desde el día de cada halving (bloques {blocks})",
     contributeHeading: "Código abierto. Tus aportaciones son bienvenidas.",
     contributeIntro: "Lee el código, propón una herramienta, informa de un error o ayuda con las traducciones.",
     repositories: "El {website} y la {app} tienen repositorios separados.",

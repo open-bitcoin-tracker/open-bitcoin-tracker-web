@@ -5,12 +5,18 @@ import Nav from '../Nav.astro';
 import ProjectFooter from '../ProjectFooter.astro';
 import LinkedText from '../LinkedText.astro';
 import { resolveLang, useTranslations } from '../../i18n/utils';
+import { interpolate } from '../../features/supply/model';
+import { halving } from '../../i18n/halving';
+import { HALVINGS } from '../../lib/halving-cycles';
 
 const websiteRepo = 'https://github.com/open-bitcoin-tracker/open-bitcoin-tracker-web';
 const appRepo = 'https://github.com/open-bitcoin-tracker/open-bitcoin-tracker';
 const t = useTranslations(Astro.currentLocale);
 const copy = t.projectAbout;
 const earthHref = getRelativeLocaleUrl(resolveLang(Astro.currentLocale), 'a-bit-of-earth');
+const lang = resolveLang(Astro.currentLocale);
+const halvingHref = getRelativeLocaleUrl(lang, 'halving-cycles');
+const halvingBlocks = new Intl.ListFormat(lang, { type: 'conjunction' }).format(HALVINGS.map(({ block }) => new Intl.NumberFormat(lang).format(block)));
 const appAboutHref = getRelativeLocaleUrl(resolveLang(Astro.currentLocale), 'android-app/about');
 const links = {
   website: { label: copy.website, href: websiteRepo },
@@ -53,6 +59,7 @@ const links = {
           <li><span>{copy.history}:</span> <a href="https://coinmetrics.io" target="_blank" rel="noopener noreferrer">Coin Metrics</a> / <a href="https://www.kraken.com" target="_blank" rel="noopener noreferrer">Kraken</a></li>
           <li><span>{copy.fx}:</span> <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noopener noreferrer">{copy.ecb}</a> (<a href="https://www.frankfurter.dev" target="_blank" rel="noopener noreferrer">Frankfurter</a>)</li>
           <li><span lang="en">A Bit of Earth:</span> <a href={earthHref}>{copy.earthSources}</a></li>
+          <li><span><a href={halvingHref}>{halving[lang].title}</a>:</span> {interpolate(copy.halvingSources, { blocks: halvingBlocks })}</li>
           <li><a href={appAboutHref}>{copy.appAboutLabel}</a></li>
         </ul>
       </section>

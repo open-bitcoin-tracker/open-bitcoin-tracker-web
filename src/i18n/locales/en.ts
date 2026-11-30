@@ -145,6 +145,7 @@ export const en = {
     fx: "Currency conversions",
     ecb: "European Central Bank reference rates",
     earthSources: "Calculation and map sources in the tool’s About panel",
+    halvingSources: "Historical prices and currency conversions above, counted from each halving day (blocks {blocks})",
     contributeHeading: "Open source. Open to contributions.",
     contributeIntro: "Read the code, suggest a tool, report a bug, or help with translations.",
     repositories: "The {website} and {app} have separate repositories.",

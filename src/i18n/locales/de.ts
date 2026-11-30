@@ -131,6 +131,7 @@ export const de: Dict = {
     fx: "Währungsumrechnung",
     ecb: "Referenzwechselkurse der Europäischen Zentralbank",
     earthSources: "Berechnung und Kartenquellen im Infobereich des Tools",
+    halvingSources: "Die historischen Kurse und Währungsumrechnungen oben, gezählt ab dem Tag jedes Halvings (Blöcke {blocks})",
     contributeHeading: "Open Source. Offen für deine Beiträge.",
     contributeIntro: "Lies den Code, schlage ein Tool vor, melde einen Fehler oder hilf bei Übersetzungen.",
     repositories: "Die {website} und die {app} haben getrennte Repositories.",
