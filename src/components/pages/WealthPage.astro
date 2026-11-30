@@ -157,13 +157,12 @@ const sourceFor = (id: AssetId) => id === 'bitcoin' ? snapshot.bitcoin.source : 
      centres on the track, and the label below it lines up with the scale's $100K / $1M / $10M labels.
      The slider's track sits on the title's centre line. */
   .header-price { --slider-h: 2.75rem; display: flex; flex: 1 1 22rem; align-items: flex-start; min-height: var(--menu-control-size); gap: 1rem; min-width: 0; padding-top: calc((var(--menu-control-size) - var(--slider-h)) / 2); padding-left: clamp(1rem, 2.5vw, 2.5rem); border-left: 1px solid var(--color-divider); }
-  .price-stat { display: grid; flex: none; justify-items: end; }
+  /* Room for the widest price (tens of millions, with a spaced symbol in some languages) and its chevron, so the slider never resizes while it moves.
+     The price and its label hug the right end, so the spare room falls on their left; the label starts under the price. */
+  .price-stat { display: grid; flex: none; justify-content: end; justify-items: start; min-width: calc(var(--price-room, 12ch) + .25rem + 20px); font-size: clamp(1.5rem, 2.2vw, 2rem); font-weight: 650; }
   .price-stat .cap-value { line-height: var(--slider-h); }
   /* Matches the scale labels: their offset below the track (.5rem + 9px), size and line height. */
   .price-stat .section-label { margin-top: calc(.5rem + 9px - var(--slider-h) / 2); font-size: .6875rem; line-height: 1; }
-  /* Room for the widest price (tens of millions, with a spaced symbol in some languages), so the slider never resizes while it moves.
-     The block is right-aligned, so the spare room falls on its left rather than before the slider. */
-  .header-price .cap-value { min-width: var(--price-room, 12ch); text-align: right; }
   /* The price opens the currency menu, like the price page: a quiet chevron follows it. */
   .wealth-currency { position: relative; }
   .wealth-currency-trigger { display: inline-flex; align-items: center; gap: .25rem; padding: 0; border: 0; border-radius: .25rem; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }

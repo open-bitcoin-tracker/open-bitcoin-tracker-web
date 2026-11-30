@@ -35,6 +35,7 @@ if (root && json) {
   }));
   const slider = root.querySelector<HTMLInputElement>('[data-slider]')!;
   const priceOutput = root.querySelector<HTMLElement>('[data-price]')!;
+  const priceStat = priceOutput.closest<HTMLElement>('.price-stat')!;
   const CALLOUT_IDS = ['bitcoin', 'silver'] as const;
   const callouts = new Map(CALLOUT_IDS.map((id) => {
     const callout = root.querySelector<HTMLElement>(`[data-callout="${id}"]`)!;
@@ -234,7 +235,7 @@ if (root && json) {
     fitLabels();
     priceOutput.textContent = money(price);
     // Room for the price at the top of the range, so the slider never resizes while it moves.
-    priceOutput.style.setProperty('--price-room', `${money(total / units).length + 1}ch`);
+    priceStat.style.setProperty('--price-room', `${money(total / units).length + 1}ch`);
     const position = Math.round(positionFromCap(cap, base.bitcoin, total));
     slider.value = String(position);
     slider.style.setProperty('--fill', `${position / SLIDER_STEPS * 100}%`);
