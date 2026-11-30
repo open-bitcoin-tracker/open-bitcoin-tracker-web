@@ -42,12 +42,19 @@ export interface Projection {
   points: ProjectionPoint[];
 }
 
+/**
+ * How earlier cycles continue the current one. `repeat` replays each one's moves at full size; `scaled` shrinks them by
+ * how the current cycle's rise to its top compares with theirs, since each cycle has moved less than the last.
+ */
+export type ProjectionMode = 'repeat' | 'scaled';
+export const PROJECTION_MODES: readonly ProjectionMode[] = ['repeat', 'scaled'];
+
 export interface CycleChart {
   cycles: HalvingCycle[];
   reference: HalvingCycle;
-  /** Earlier cycles' falls from their tops, mapped onto the current cycle's top; drawn only when `projected`. */
-  projections: Projection[];
-  projected: boolean;
+  /** Both kinds of projection, always computed so the help can describe them; only `projection` is drawn. */
+  projections: Record<ProjectionMode, Projection[]>;
+  projection: ProjectionMode | undefined;
   domain: CycleDomain;
   yTicks: { value: number; major: boolean }[];
   xTicks: number[];
@@ -132,15 +139,23 @@ export function cycleTop(cycle: HalvingCycle, untilDay = Infinity): CyclePoint {
  * so a late rally near the next halving (as in March 2024) is not mistaken for that cycle's peak.
  * Price starts at today's close and follows the earlier cycle's own ratio from that point, so every projection
  * continues the real line without a jump. Projections run to `endDay` or until the earlier cycle's data ends.
+ * In `scaled` mode each ratio is raised to the power k: the current cycle's rise from halving to top divided by the
+ * earlier cycle's, both on the log scale. A cycle that rose a fifth as much (in log terms) moves a fifth as much from here.
  */
-export function cycleProjections(cycles: HalvingCycle[], endDay: number): Projection[] {
+export function cycleProjections(cycles: HalvingCycle[], endDay: number, mode: ProjectionMode = 'repeat'): Projection[] {
   const reference = cycles.at(-1);
   if (!reference?.current || reference.points.length < 2) return [];
   const top = cycleTop(reference);
   if (top.day === 0) return [];
   const today = reference.points.at(-1)!;
+  const rise = Math.log(top.price / reference.startPrice);
   return cycles.slice(0, -1).flatMap((source) => {
-    const offset = cycleTop(source, today.day).day - top.day;
+    const sourceTop = cycleTop(source, today.day);
+    const sourceRise = Math.log(sourceTop.price / source.startPrice);
+    // Without a rise to compare, a scaled projection has nothing to scale by.
+    if (mode === 'scaled' && !(sourceRise > 0)) return [];
+    const strength = mode === 'scaled' ? rise / sourceRise : 1;
+    const offset = sourceTop.day - top.day;
     const anchor = cyclePointAt(source.points, today.day + offset);
     // Without the earlier cycle's price for the matching day there is no honest starting ratio.
     if (!anchor) return [];
@@ -149,7 +164,7 @@ export function cycleProjections(cycles: HalvingCycle[], endDay: number): Projec
       // A day the earlier cycle has no price for stays a gap in the projection too.
       const point = cyclePointAt(source.points, day + offset);
       if (!point) continue;
-      const ratio = point.price / anchor.price;
+      const ratio = (point.price / anchor.price) ** strength;
       points.push({ day, price: today.price * ratio, scaled: today.scaled * ratio, sourceDay: point.day });
     }
     return points.length > 1 ? [{ source, points }] : [];
@@ -187,14 +202,15 @@ export function projectionRange(projections: Projection[]): BandPoint | undefine
   return projectionBand(projections).at(-1);
 }
 
-export function cycleChart(history: HistoryPoint[], { projected = false } = {}): CycleChart | undefined {
+export function cycleChart(history: HistoryPoint[], { projection }: { projection?: ProjectionMode } = {}): CycleChart | undefined {
   const cycles = halvingCycles(history);
   if (!cycles.length) return undefined;
   // Projections reach the length of the longest finished cycle, about when the next halving is due.
   const endDay = Math.max(...cycles.filter((cycle) => !cycle.current).map((cycle) => cycle.points.at(-1)!.day), 0);
-  const projections = cycleProjections(cycles, endDay);
-  const domain = cycleDomain(cycles, projected ? projections.map((projection) => projection.points) : []);
-  return { cycles, reference: cycles.at(-1)!, projections, projected: projected && projections.length > 0, domain, yTicks: logTicks(domain), xTicks: dayTicks(domain) };
+  const projections = { repeat: cycleProjections(cycles, endDay, 'repeat'), scaled: cycleProjections(cycles, endDay, 'scaled') };
+  const drawn = projection && projections[projection].length ? projection : undefined;
+  const domain = cycleDomain(cycles, drawn ? projections[drawn].map((item) => item.points) : []);
+  return { cycles, reference: cycles.at(-1)!, projections, projection: drawn, domain, yTicks: logTicks(domain), xTicks: dayTicks(domain) };
 }
 
 export type DayAxis = 'days' | 'dates';
@@ -286,7 +302,7 @@ export function cycleChartMarkup(chart: CycleChart, locale: string, { currency =
       return `<line class="grid-line grid-line--day" x1="${x}" x2="${x}" y1="0" y2="${PLOT_SIZE}" />`;
     }),
   ].join('');
-  const projections = chart.projected ? chart.projections.filter((projection) => !hidden.has(projection.source.year)) : [];
+  const projections = chart.projection ? chart.projections[chart.projection].filter((projection) => !hidden.has(projection.source.year)) : [];
   const band = projectionBand(projections);
   // The band is drawn in unbroken runs of days, so a missing day stays a gap rather than being bridged.
   const runs: BandPoint[][] = [];

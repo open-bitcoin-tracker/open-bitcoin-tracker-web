@@ -1,9 +1,10 @@
 import { DAY_MS, mergeHistory, parseHistory, type HistoryPoint } from '../lib/bitcoin-chart';
 import { parseCandles } from '../lib/bitcoin-range';
-import { cycleAge, cycleChart, cycleChartMarkup, cycleDate, cyclePointAt, formatCompactMoney, formatMultiple, projectionRange, xFraction, yFraction, HALVINGS, PLOT_SIZE, type CycleChart, type DayAxis } from '../lib/halving-cycles';
+import { cycleAge, cycleChart, cycleChartMarkup, cycleDate, cyclePointAt, formatCompactMoney, formatMultiple, projectionRange, PROJECTION_MODES, xFraction, yFraction, HALVINGS, PLOT_SIZE, type CycleChart, type DayAxis, type ProjectionMode } from '../lib/halving-cycles';
 import { CurrencyRates, isCurrency, type Currency } from '../lib/bitcoin-currency';
 import { readDisplayPreferences, saveDisplayPreferences, subscribeCurrencyPreference } from '../lib/bitcoin-display-preferences';
 import { createCurrencyPicker } from '../lib/currency-picker';
+import { createGuideDrawer } from '../lib/guide-drawer';
 import { formatDate, interpolate } from '../features/supply/model';
 import type { HalvingCopy } from '../i18n/halving';
 import type { ChartSettingsCopy } from '../i18n/chart-settings';
@@ -24,6 +25,7 @@ export function initHalvingChart(root: HTMLElement) {
   const yLabels = root.querySelector<HTMLElement>('[data-y-labels]')!;
   const xLabels = root.querySelector<HTMLElement>('[data-x-labels]')!;
   const note = root.querySelector<HTMLElement>('[data-note]')!;
+  const projectionCaveat = root.querySelector<HTMLElement>('[data-projection-caveat]')!;
   const status = root.querySelector<HTMLElement>('[data-status]')!;
   const announcer = root.querySelector<HTMLElement>('[data-announce]')!;
   const toggles = [...root.querySelectorAll<HTMLButtonElement>('[data-cycle-toggle]')];
@@ -58,25 +60,30 @@ export function initHalvingChart(root: HTMLElement) {
       if (chart) render(chart);
     });
   });
-  // Projections are opt-in and also kept between visits.
+  // Projections are opt-in and the choice is kept between visits; an earlier on/off setting reads as Repeat.
   const projectionKey = 'halving-cycles-projection';
-  const projectionToggle = root.querySelector<HTMLButtonElement>('[data-projection-toggle]')!;
-  let projected = false;
-  try { projected = localStorage.getItem(projectionKey) === 'on'; } catch { /* Off by default. */ }
-  projectionToggle.setAttribute('aria-pressed', String(projected));
-  projectionToggle.addEventListener('click', () => {
-    projected = !projected;
-    projectionToggle.setAttribute('aria-pressed', String(projected));
-    try { localStorage.setItem(projectionKey, projected ? 'on' : 'off'); } catch { /* Keep the choice for this visit. */ }
-    // The price range can grow to fit the projections, so the whole chart is redrawn.
-    draw();
+  const projectionChoice = root.querySelector<HTMLFieldSetElement>('[data-projection-choice]')!;
+  let projection: ProjectionMode | undefined;
+  try {
+    const saved = localStorage.getItem(projectionKey);
+    projection = saved === 'on' ? 'repeat' : PROJECTION_MODES.find((mode) => mode === saved);
+  } catch { /* Off by default. */ }
+  projectionChoice.querySelectorAll<HTMLInputElement>('input').forEach((input) => {
+    input.checked = input.value === (projection ?? 'off');
+    input.addEventListener('change', () => {
+      if (!input.checked) return;
+      projection = PROJECTION_MODES.find((mode) => mode === input.value);
+      try { localStorage.setItem(projectionKey, projection ?? 'off'); } catch { /* Keep the choice for this visit. */ }
+      // The price range can grow to fit the projection, so the whole chart is redrawn.
+      draw();
+    });
   });
   const fullDate = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
   const monthYear = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', timeZone: 'UTC' });
   const number = new Intl.NumberFormat(locale);
   const money = (value: number) => formatCompactMoney(value, locale, shown);
   const lastDay = () => Math.max(...(chart?.cycles.map((cycle) => cycle.points.at(-1)!.day) ?? [0]),
-    ...(chart?.projected ? chart.projections.map((projection) => projection.points.at(-1)!.day) : []));
+    ...(chart?.projection ? chart.projections[chart.projection].map((item) => item.points.at(-1)!.day) : []));
 
   function draw() {
     if (!cycleHistory.length) return;
@@ -86,7 +93,7 @@ export function initHalvingChart(root: HTMLElement) {
     // Keep the US dollar drawing hidden while the saved currency's rates load.
     root.toggleAttribute('data-converting', fxStatus === 'loading');
     shown = converted ? currency : 'USD';
-    const next = cycleChart(converted ?? cycleHistory, { projected });
+    const next = cycleChart(converted ?? cycleHistory, { projection });
     if (next) render(next);
     status.textContent = [
       fxStatus === 'loading' ? fxCopy.fxLoading : '',
@@ -134,7 +141,7 @@ export function initHalvingChart(root: HTMLElement) {
   function render(next: CycleChart) {
     chart = next;
     axisChoice.disabled = false;
-    projectionToggle.disabled = !next.projections.length;
+    projectionChoice.disabled = !next.projections.repeat.length;
     const markup = cycleChartMarkup(next, locale, { currency: shown, axis, hidden });
     grid.innerHTML = markup.grid;
     lines.innerHTML = markup.lines;
@@ -143,11 +150,19 @@ export function initHalvingChart(root: HTMLElement) {
     xLabels.innerHTML = markup.xLabels;
     const year = String(next.reference.year);
     const price = new Intl.NumberFormat(locale, { style: 'currency', currency: shown, maximumFractionDigits: 0 });
-    const range = next.projected ? projectionRange(next.projections.filter((projection) => !hidden.has(projection.source.year))) : undefined;
-    note.textContent = [
-      interpolate(copy.note, { year, price: price.format(next.reference.startPrice) }),
-      range ? interpolate(copy.projectionNote, { year, low: money(range.low), high: money(range.high), median: money(range.median) }) : '',
-    ].filter(Boolean).join(' ');
+    note.textContent = interpolate(copy.note, { year, price: price.format(next.reference.startPrice) });
+    // The help drawer explains both projections, with today's numbers, whichever is drawn.
+    let described = false;
+    for (const mode of PROJECTION_MODES) {
+      const paragraph = root.querySelector<HTMLElement>(`[data-projection-note="${mode}"]`)!;
+      const range = projectionRange(next.projections[mode].filter((item) => !hidden.has(item.source.year)));
+      paragraph.hidden = !range;
+      if (!range) continue;
+      described = true;
+      const template = mode === 'repeat' ? copy.projectionRepeatNote : copy.projectionScaledNote;
+      paragraph.querySelector('[data-projection-text]')!.textContent = interpolate(template, { year, low: money(range.low), high: money(range.high), median: money(range.median) });
+    }
+    projectionCaveat.hidden = !described;
     plot.setAttribute('aria-label', interpolate(copy.chartLabel, { year }));
     applyVisibility();
     if (day !== undefined) inspect(day);
@@ -170,7 +185,7 @@ export function initHalvingChart(root: HTMLElement) {
       const point = hidden.has(cycle.year) ? undefined : cyclePointAt(cycle.points, at);
       return point ? [{ cycle, point, age: cycleAge(chart!, cycle), projection: false, label: String(cycle.year), multiple: point.price / cycle.startPrice, date: cycleDate(cycle, point.day) }] : [];
     });
-    const projected = (chart.projected ? chart.projections : []).flatMap(({ source, points }) => {
+    const projected = (chart.projection ? chart.projections[chart.projection] : []).flatMap(({ source, points }) => {
       // The projection's own first day repeats today's real price, so it only shows after today.
       const point = hidden.has(source.year) || at <= points[0].day ? undefined : cyclePointAt(points, at);
       return point ? [{ cycle: source, point, age: cycleAge(chart!, source), projection: true, label: interpolate(copy.projectionRow, { year: String(source.year) }), multiple: point.price / reference.startPrice, date: cycleDate(source, point.sourceDay) }] : [];
@@ -271,6 +286,31 @@ export function initHalvingChart(root: HTMLElement) {
     root.toggleAttribute('data-highlight', year !== undefined);
     root.querySelectorAll<HTMLElement | SVGElement>('[data-cycle-line], [data-cycle-end], [data-projection], [data-projection-end]').forEach((element) => {
       element.toggleAttribute('data-highlighted', cycleYear(element) === year);
+    });
+  }
+
+  // How the chart is built lives in a drawer opened from the help button beside the menu, as on Global Wealth.
+  const helpTrigger = root.querySelector<HTMLButtonElement>('[data-help-trigger]')!;
+  const helpDialog = root.querySelector<HTMLDialogElement>('[data-help-dialog]')!;
+  if (typeof helpDialog.showModal === 'function') {
+    helpTrigger.hidden = false;
+    const drawer = createGuideDrawer({
+      dialog: helpDialog,
+      overview: root.querySelector<HTMLElement>('[data-help-overview]')!,
+      heading: root.querySelector<HTMLElement>('[data-help-title]'),
+      overviewBody: root.querySelector<HTMLElement>('[data-help-body]'),
+      closeButtons: [...root.querySelectorAll<HTMLButtonElement>('[data-help-close]')],
+      trigger: helpTrigger,
+      onClose: () => document.documentElement.classList.remove('halving-help-open'),
+    });
+    helpTrigger.addEventListener('click', () => {
+      // The tooltip stays hidden after a click until the pointer or focus leaves.
+      helpTrigger.toggleAttribute('data-tooltip-dismissed', true);
+      document.documentElement.classList.add('halving-help-open');
+      drawer.open();
+    });
+    for (const type of ['mouseleave', 'blur']) helpTrigger.addEventListener(type, () => {
+      if (!helpDialog.open) helpTrigger.removeAttribute('data-tooltip-dismissed');
     });
   }
 

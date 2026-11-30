@@ -108,15 +108,35 @@ test('an earlier cycle’s top only counts days the current cycle has reached', 
 });
 
 test('the bundled history projects the current cycle from all three earlier cycles, without a jump at today', () => {
-  const chart = cycleChart(parseHistory(readFileSync(new URL('../public/data/btc-history.csv', import.meta.url), 'utf8')), { projected: true })!;
-  assert.deepEqual(chart.projections.map((projection) => projection.source.year), [2012, 2016, 2020]);
+  const history = parseHistory(readFileSync(new URL('../public/data/btc-history.csv', import.meta.url), 'utf8'));
+  const chart = cycleChart(history, { projection: 'repeat' })!;
   const today = chart.reference.points.at(-1)!;
-  for (const projection of chart.projections) assert.equal(projection.points[0].price, today.price);
-  const range = projectionRange(chart.projections)!;
-  assert.ok(range.low <= range.median && range.median <= range.high);
-  // Projections are only drawn, and only widen the price range, when asked for.
-  assert.equal(cycleChart(parseHistory(readFileSync(new URL('../public/data/btc-history.csv', import.meta.url), 'utf8')))!.projected, false);
+  for (const mode of ['repeat', 'scaled'] as const) {
+    assert.deepEqual(chart.projections[mode].map((projection) => projection.source.year), [2012, 2016, 2020]);
+    for (const projection of chart.projections[mode]) assert.equal(projection.points[0].price, today.price);
+    const range = projectionRange(chart.projections[mode])!;
+    assert.ok(range.low <= range.median && range.median <= range.high);
+  }
+  // This cycle rose far less than earlier ones, so the scaled projection ends closer to today than the repeat one.
+  const repeat = projectionRange(chart.projections.repeat)!;
+  const scaled = projectionRange(chart.projections.scaled)!;
+  assert.ok(Math.abs(Math.log(scaled.median / today.price)) < Math.abs(Math.log(repeat.median / today.price)));
+  // Only the chosen projection is drawn, and nothing is drawn without one.
+  assert.equal(chart.projection, 'repeat');
+  assert.equal(cycleChart(history)!.projection, undefined);
   assert.match(cycleChartMarkup(chart, 'en').lines, /projection-line/);
+  assert.doesNotMatch(cycleChartMarkup(cycleChart(history)!, 'en').lines, /projection-line/);
+});
+
+test('a scaled projection shrinks each move by the current cycle’s rise compared with the earlier one’s, in log terms', () => {
+  // Earlier cycle rises ×4 to its top; the current one rises ×2, so k = ln 2 / ln 4 = ½ and a ×4 move becomes ×2.
+  const earlier = series('2001-01-01', [10, 40, 20, 80]);
+  const current = series('2001-01-05', [100, 200, 150]);
+  const cycles = halvingCycles([...earlier, ...current], [{ year: 2001, date: '2001-01-01' }, { year: 2002, date: '2001-01-05' }]);
+  const [repeat] = cycleProjections(cycles, 3, 'repeat');
+  const [scaled] = cycleProjections(cycles, 3, 'scaled');
+  assert.deepEqual(repeat.points.map((point) => point.price), [150, 600]);
+  assert.deepEqual(scaled.points.map((point) => Math.round(point.price)), [150, 300]);
 });
 
 test('the projection band spans the projections’ lowest to highest price each shared day, around their median', () => {
@@ -128,7 +148,7 @@ test('the projection band spans the projections’ lowest to highest price each 
   assert.deepEqual(band[2], { day: 12, low: 80, median: 120, high: 300 });
   assert.deepEqual(projectionRange([projection(1, [100, 110, 120, 130]), projection(2, [100, 90, 80]), projection(3, [100, 200, 300])]), band[2]);
   // Hidden cycles leave the band.
-  const chart = cycleChart(parseHistory(readFileSync(new URL('../public/data/btc-history.csv', import.meta.url), 'utf8')), { projected: true })!;
+  const chart = cycleChart(parseHistory(readFileSync(new URL('../public/data/btc-history.csv', import.meta.url), 'utf8')), { projection: 'scaled' })!;
   assert.match(cycleChartMarkup(chart, 'en').lines, /projection-band/);
   assert.doesNotMatch(cycleChartMarkup(chart, 'en', { hidden: new Set([2012, 2016, 2020]) }).lines, /projection-band/);
 });
