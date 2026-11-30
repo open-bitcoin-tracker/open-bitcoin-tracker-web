@@ -222,13 +222,22 @@ export function initHalvingChart(root: HTMLElement) {
     readout.hidden = !rows.length;
     // The readout sits right of the cursor when it fits there, otherwise left of it.
     const plotWidth = plot.clientWidth;
+    const width = readout.offsetWidth;
+    const cursor = x * plotWidth;
     const gap = 16;
-    const fitsRight = x * plotWidth + gap + readout.offsetWidth <= plotWidth;
-    const fitsLeft = x * plotWidth - gap - readout.offsetWidth >= 0;
+    const fitsRight = cursor + gap + width <= plotWidth;
+    const fitsLeft = cursor - gap - width >= 0;
     // When neither side fits (narrow phones), take the wider side.
     const right = fitsRight || (!fitsLeft && x < 0.5);
-    readout.style.left = right ? `calc(${(x * 100).toFixed(3)}% + ${gap}px)` : '';
-    readout.style.right = right ? '' : `calc(${((1 - x) * 100).toFixed(3)}% + ${gap}px)`;
+    // It never leaves the screen: a box past the edge widens the page, and phones then pan or zoom it mid-drag,
+    // which loses the readout and the taps that follow.
+    const plotLeft = plot.getBoundingClientRect().left;
+    const margin = 8;
+    const min = margin - plotLeft;
+    const max = document.documentElement.clientWidth - plotLeft - margin - width;
+    const left = Math.max(min, Math.min(max, right ? cursor + gap : cursor - gap - width));
+    readout.style.left = `${left}px`;
+    readout.style.right = '';
     return rows;
   }
 
@@ -254,6 +263,8 @@ export function initHalvingChart(root: HTMLElement) {
   plot.addEventListener('pointerdown', (event) => inspect(dayFromPointer(event)));
   plot.addEventListener('pointerleave', () => { if (document.activeElement !== plot) clear(); });
   plot.addEventListener('blur', clear);
+  // The readout is placed in pixels, so a resize or rotation places it again.
+  window.addEventListener('resize', () => { if (day !== undefined) inspect(day); });
   plot.addEventListener('keydown', (event) => {
     if (!chart) return;
     const step = event.shiftKey ? 30 : 1;
