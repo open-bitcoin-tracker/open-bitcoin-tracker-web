@@ -167,7 +167,7 @@ export function initHalvingChart(root: HTMLElement) {
     axisChoice.disabled = false;
     projectionSelect.disabled = !next.projections.repeat.length;
     projectionMenu.sync();
-    const markup = cycleChartMarkup(next, locale, { currency: shown, axis, hidden });
+    const markup = cycleChartMarkup(next, locale, { currency: shown, axis, hidden, dayLabel: copy.day });
     grid.innerHTML = markup.grid;
     lines.innerHTML = markup.lines;
     ends.innerHTML = markup.endLabels;

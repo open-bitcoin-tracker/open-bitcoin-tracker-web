@@ -294,9 +294,11 @@ export interface MarkupOptions {
   axis?: DayAxis;
   /** Cycles toggled off: their lines are hidden by the page, and their projections leave the band. */
   hidden?: ReadonlySet<number>;
+  /** The first day label, naming the unit so the numbers after it read as days; `{day}` is the number. */
+  dayLabel?: string;
 }
 
-export function cycleChartMarkup(chart: CycleChart, locale: string, { currency = 'USD', axis = 'days', hidden = new Set() }: MarkupOptions = {}) {
+export function cycleChartMarkup(chart: CycleChart, locale: string, { currency = 'USD', axis = 'days', hidden = new Set(), dayLabel = '{day}' }: MarkupOptions = {}) {
   const { domain } = chart;
   const dates = axis === 'dates' ? dateTicks(chart) : [];
   const gridDays = axis === 'dates' ? dates.map((tick) => tick.day).filter((day) => day > 0) : chart.xTicks.slice(1);
@@ -339,8 +341,11 @@ export function cycleChartMarkup(chart: CycleChart, locale: string, { currency =
     ? dates.map(({ day, time, major }) =>
       `<span class="x-label${major ? ' x-label--year' : ' x-label--minor'}" style="left:${percent(xFraction(day, domain))}">${(major ? year : month).format(time)}</span>`,
     ).join('')
-    : chart.xTicks.map((day, index) =>
-      `<span class="x-label${index % 2 ? ' x-label--minor' : index % 4 ? ' x-label--mid' : ''}" style="left:${percent(xFraction(day, domain))}">${new Intl.NumberFormat(locale).format(day)}</span>`,
+    // Days: only the first label names the unit ("Day 0"), so the bare numbers after it read as days without crowding the axis.
+    : chart.xTicks.map((day, index) => {
+      const number = new Intl.NumberFormat(locale).format(day);
+      return `<span class="x-label${index % 2 ? ' x-label--minor' : index % 4 ? ' x-label--mid' : ''}" style="left:${percent(xFraction(day, domain))}">${index === 0 ? dayLabel.replace('{day}', number) : number}</span>`;
+    }
     ).join('');
   // The median with its range where the projection band ends.
   const end = band.at(-1);
