@@ -95,6 +95,10 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
           </svg>
           <div class="cycle-ends" data-ends aria-hidden="true" set:html={markup.endLabels} />
           <div class="cursor-dots" data-dots aria-hidden="true"></div>
+          <!-- On touch, each cycle's price sits beside its dot and the day tops the cursor line, in place of the readout. -->
+          <div class="cursor-chips" data-chips aria-hidden="true" hidden>
+            <p class="cursor-day" data-cursor-day></p>
+          </div>
           <div class="readout" data-readout aria-hidden="true" hidden>
             <p class="readout-day" data-readout-day></p>
             <dl class="readout-rows" data-readout-rows></dl>
@@ -164,8 +168,9 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .halving-header h1 { font-size: var(--title-tool-size); font-weight: var(--title-tool-weight); letter-spacing: var(--title-tool-tracking); line-height: 1.15; }
   .halving-controls { display: flex; align-items: center; gap: .5rem; padding-left: var(--header-gap); border-left: 1px solid var(--color-divider); }
   .halving-currency { position: relative; }
-  /* Until they fit one row, the title has the menu button's row to itself and the settings share the row under it. */
-  @media (max-width: 779px) {
+  /* Until they fit one row, the title has the menu button's row to itself and the settings share the row under it.
+     A phone on its side keeps one row, wrapping only if it must, so the chart keeps the height. */
+  @media (max-width: 779px) and (min-height: 501px) {
     .halving-header { padding-right: 0; }
     .halving-header h1 { flex-basis: 100%; min-height: var(--menu-control-size); display: flex; align-items: center; padding-right: var(--header-controls-room); }
     .halving-controls { padding-left: 0; border-left: 0; }
@@ -183,6 +188,12 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .cycle-trigger-dots .cycle-swatch[data-off] { opacity: .25; }
 
   .halving-figure { display: flex; flex-direction: column; flex: 1; min-height: 20rem; margin: 0; }
+  /* A phone on its side is shorter than that floor, so there the chart shrinks to fit the screen under the settings:
+     the plot takes touches for itself, so a chart taller than the screen could not be scrolled past. */
+  @media (max-height: 500px) {
+    .halving-page { --halving-gap: .5rem; height: 100dvh; }
+    .halving-figure { min-height: 8rem; }
+  }
   .halving-frame { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; flex: 1; min-height: 0; padding-right: 1rem; }
   /* A little room on the right keeps the last day label and the top and bottom labels inside the page. */
   /* The right padding leaves room for the year labels at the end of the longest cycles. */
@@ -194,7 +205,7 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .y-axis :global(.y-label--major) { color: var(--color-ink); }
   .x-axis :global(.x-label) { top: .625rem; transform: translateX(-50%); }
 
-  .halving-plot { position: relative; min-height: 0; border-bottom: 1px solid var(--color-divider); cursor: crosshair; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; outline: none; }
+  .halving-plot { position: relative; min-height: 0; border-bottom: 1px solid var(--color-divider); cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; outline: none; }
   /* Keyboard focus shows as a short accent line, like the price chart. */
   .halving-plot:focus-visible::after { content: ''; position: absolute; top: -.5rem; left: 0; width: 2.5rem; height: 3px; border-radius: var(--radius-pill); background: var(--color-emphasis-ink); }
   .halving-svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
@@ -217,6 +228,18 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .cursor-dots :global(.cursor-dot[data-projection]) { background: var(--color-paper); border-color: var(--color-accent); }
   .cursor-dots :global(.cursor-dot) { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border: 1.5px solid var(--color-paper); border-radius: 50%; background: var(--cycle-color); }
   .cursor-dots :global(.cursor-dot[data-age="0"]) { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-color: var(--color-ink); }
+
+  /* Touch: a price chip per cycle beside its dot, with the cycle's colour as a swatch, as in the readout's rows. */
+  .cursor-chips { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .cursor-chips[hidden] { display: none; }
+  /* The chips give the projection's prices, so its median label steps aside rather than sit under them. */
+  .halving-plot:has(.cursor-chips:not([hidden])) .cycle-ends :global(.projection-end) { visibility: hidden; }
+  .cursor-day, .cursor-chips :global(.price-chip) { position: absolute; border: var(--card-border); background: var(--card-bg); box-shadow: var(--shadow-card); font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+  .cursor-day { top: 0; padding: .3125rem .5rem; color: var(--color-ink-muted); font-size: .6875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .cursor-chips :global(.price-chip) { display: inline-flex; align-items: center; gap: .3125rem; padding: .25rem .4375rem; color: var(--color-ink); font-size: .8125rem; font-weight: 600; }
+  .cursor-chips :global(.price-chip::before) { content: ''; width: 3px; height: .75rem; border-radius: var(--radius-pill); background: var(--cycle-color); }
+  .cursor-chips :global(.price-chip[data-projection]) { border: 1px dashed var(--color-accent); font-weight: 500; }
+  .cursor-chips :global(.price-chip[data-projection]::before) { display: none; }
 
   .readout { position: absolute; top: .5rem; z-index: 1; min-width: 11rem; padding: .75rem .875rem; border: var(--card-border); background: var(--card-bg); box-shadow: var(--shadow-card); pointer-events: none; }
   .readout[hidden] { display: none; }

@@ -22,6 +22,8 @@ export function initHalvingChart(root: HTMLElement) {
   const readout = root.querySelector<HTMLElement>('[data-readout]')!;
   const readoutDay = root.querySelector<HTMLElement>('[data-readout-day]')!;
   const readoutRows = root.querySelector<HTMLElement>('[data-readout-rows]')!;
+  const chips = root.querySelector<HTMLElement>('[data-chips]')!;
+  const cursorDay = root.querySelector<HTMLElement>('[data-cursor-day]')!;
   const yLabels = root.querySelector<HTMLElement>('[data-y-labels]')!;
   const xLabels = root.querySelector<HTMLElement>('[data-x-labels]')!;
   const note = root.querySelector<HTMLElement>('[data-note]')!;
@@ -32,6 +34,8 @@ export function initHalvingChart(root: HTMLElement) {
 
   let chart: CycleChart | undefined;
   let day: number | undefined;
+  /** A finger inspects with price chips beside the dots, since the readout would cover half a phone's chart. */
+  let touchMode = false;
   const hidden = new Set<number>();
   /** USD history: the bundle plus Kraken's recent closes. Other currencies convert each day at that day's ECB rate. */
   let history: HistoryPoint[] = [];
@@ -213,6 +217,12 @@ export function initHalvingChart(root: HTMLElement) {
     dots.innerHTML = rows.map(({ cycle, point, age, projection }) =>
       `<span class="cursor-dot" data-age="${age}" data-cycle-dot="${cycle.year}"${projection ? ' data-projection' : ''} style="left:${(x * 100).toFixed(3)}%;top:${(yFraction(point.scaled, chart!.domain) * 100).toFixed(3)}%"></span>`,
     ).join('');
+    if (touchMode) {
+      readout.hidden = true;
+      placeChips(rows, x);
+      return rows;
+    }
+    chips.hidden = true;
     readoutDay.textContent = dayLabel(day);
     // Each cycle also shows the date it reached this day.
     // Projections show the earlier cycle's matching month, and their multiple of the current halving's price.
@@ -241,6 +251,49 @@ export function initHalvingChart(root: HTMLElement) {
     return rows;
   }
 
+  /** Each visible cycle's price beside its dot, on the roomier side of the cursor, nudged apart so none overlap. */
+  function placeChips(rows: ReturnType<typeof visibleRows>, x: number) {
+    chips.querySelectorAll('.price-chip').forEach((chip) => chip.remove());
+    chips.hidden = !rows.length;
+    if (!rows.length) return;
+    const width = plot.clientWidth;
+    const height = plot.clientHeight;
+    const cursor = x * width;
+    const gap = 10;
+    // The day tops the cursor line, centred on it but kept inside the plot.
+    cursorDay.textContent = dayLabel(day!);
+    const dayWidth = cursorDay.offsetWidth;
+    cursorDay.style.left = `${Math.max(0, Math.min(width - dayWidth, cursor - dayWidth / 2))}px`;
+    const top = cursorDay.offsetHeight + 6;
+    const right = x < 0.5;
+    const elements = rows.map(({ cycle, point, age, projection }) => {
+      const chip = document.createElement('span');
+      chip.className = 'price-chip';
+      chip.dataset.age = String(age);
+      chip.dataset.cycleChip = String(cycle.year);
+      if (projection) chip.dataset.projection = '';
+      chip.textContent = money(point.scaled);
+      if (right) chip.style.left = `${cursor + gap}px`;
+      else chip.style.right = `${width - cursor + gap}px`;
+      chips.append(chip);
+      return { chip, center: yFraction(point.scaled, chart!.domain) * height };
+    });
+    // Rows come highest price first, so top to bottom. Each chip starts centred on its dot, is pushed below the one
+    // above it, then the stack is pushed back up if it ran past the bottom.
+    const spacing = 3;
+    const sizes = elements.map(({ chip }) => chip.offsetHeight);
+    const tops = elements.map(({ center }, index) => center - sizes[index] / 2);
+    for (let index = 0; index < tops.length; index++) {
+      const floor = index ? tops[index - 1] + sizes[index - 1] + spacing : top;
+      tops[index] = Math.max(tops[index], floor);
+    }
+    for (let index = tops.length - 1; index >= 0; index--) {
+      const ceiling = index < tops.length - 1 ? tops[index + 1] - sizes[index] - spacing : height - sizes[index];
+      tops[index] = Math.min(tops[index], ceiling);
+    }
+    elements.forEach(({ chip }, index) => { chip.style.top = `${tops[index]}px`; });
+  }
+
   /** The current cycle's date for that day, then its day count: "4 Mar 2026 · Day 683". */
   function dayLabel(at: number) {
     const label = interpolate(copy.day, { day: number.format(at) });
@@ -252,6 +305,7 @@ export function initHalvingChart(root: HTMLElement) {
     cursorLine.setAttribute('visibility', 'hidden');
     dots.innerHTML = '';
     readout.hidden = true;
+    chips.hidden = true;
   }
 
   function dayFromPointer(event: PointerEvent) {
@@ -259,9 +313,35 @@ export function initHalvingChart(root: HTMLElement) {
     return Math.round((event.clientX - rect.left) / rect.width * (chart?.domain.days ?? 0));
   }
 
-  plot.addEventListener('pointermove', (event) => inspect(dayFromPointer(event)));
-  plot.addEventListener('pointerdown', (event) => inspect(dayFromPointer(event)));
-  plot.addEventListener('pointerleave', () => { if (document.activeElement !== plot) clear(); });
+  // As on the price chart: the plot keeps the browser's own touch gestures off it and captures the pressed pointer,
+  // so a finger dragging across it is never taken over by a scroll or long press part way through.
+  let activePointer: number | undefined;
+  const hovers = (event: PointerEvent) => event.pointerType === 'mouse' || event.pointerType === 'pen';
+  plot.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    activePointer = event.pointerId;
+    touchMode = event.pointerType === 'touch';
+    try { plot.setPointerCapture(event.pointerId); } catch { /* Moves over the plot still inspect. */ }
+    inspect(dayFromPointer(event));
+  });
+  // Mice and pens inspect on hover; touch inspects while pressed.
+  plot.addEventListener('pointermove', (event) => {
+    if (activePointer === undefined && event.isPrimary && hovers(event)) touchMode = false;
+    if (event.pointerId === activePointer || (activePointer === undefined && event.isPrimary && hovers(event))) inspect(dayFromPointer(event));
+  });
+  plot.addEventListener('pointerup', (event) => {
+    if (event.pointerId !== activePointer) return;
+    activePointer = undefined;
+    if (plot.hasPointerCapture(event.pointerId)) plot.releasePointerCapture(event.pointerId);
+    // A hovering pointer is still over the chart, so keep showing the day beneath it.
+    if (!hovers(event)) clear();
+  });
+  plot.addEventListener('lostpointercapture', () => {
+    if (activePointer !== undefined) { activePointer = undefined; clear(); }
+  });
+  plot.addEventListener('pointercancel', () => { activePointer = undefined; clear(); });
+  plot.addEventListener('contextmenu', (event) => { if (activePointer !== undefined) event.preventDefault(); });
+  plot.addEventListener('pointerleave', () => { if (activePointer === undefined && document.activeElement !== plot) clear(); });
   plot.addEventListener('blur', clear);
   // The readout is placed in pixels, so a resize or rotation places it again.
   window.addEventListener('resize', () => { if (day !== undefined) inspect(day); });
@@ -277,6 +357,7 @@ export function initHalvingChart(root: HTMLElement) {
     if (event.key === 'Escape') { clear(); return; }
     if (next === undefined) return;
     event.preventDefault();
+    touchMode = false;
     const rows = inspect(next) ?? [];
     announcer.textContent = [
       dayLabel(day!),
