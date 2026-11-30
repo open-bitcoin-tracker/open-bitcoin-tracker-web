@@ -32,9 +32,22 @@ export interface CycleDomain {
   high: number;
 }
 
+/** A day of the current cycle projected from an earlier cycle; `sourceDay` is the earlier cycle's matching day. */
+export interface ProjectionPoint extends CyclePoint {
+  sourceDay: number;
+}
+
+export interface Projection {
+  source: HalvingCycle;
+  points: ProjectionPoint[];
+}
+
 export interface CycleChart {
   cycles: HalvingCycle[];
   reference: HalvingCycle;
+  /** Earlier cycles' falls from their tops, mapped onto the current cycle's top; drawn only when `projected`. */
+  projections: Projection[];
+  projected: boolean;
   domain: CycleDomain;
   yTicks: { value: number; major: boolean }[];
   xTicks: number[];
@@ -72,17 +85,17 @@ export function halvingCycles(history: HistoryPoint[], halvings: readonly { year
   return cycles;
 }
 
-export function cycleDomain(cycles: HalvingCycle[]): CycleDomain {
+export function cycleDomain(cycles: HalvingCycle[], extra: CyclePoint[][] = []): CycleDomain {
   let low = Infinity;
   let high = -Infinity;
   let lastDay = 0;
-  for (const cycle of cycles) {
-    for (const point of cycle.points) {
+  for (const points of [...cycles.map((cycle) => cycle.points), ...extra]) {
+    for (const point of points) {
       const value = Math.log10(point.scaled);
       low = Math.min(low, value);
       high = Math.max(high, value);
     }
-    lastDay = Math.max(lastDay, cycle.points.at(-1)?.day ?? 0);
+    lastDay = Math.max(lastDay, points.at(-1)?.day ?? 0);
   }
   const range = Math.max(high - low, 1e-6);
   return { days: Math.max(50, Math.ceil(lastDay / 50) * 50), low: low - range * 0.05, high: low + range * 1.05 };
@@ -107,11 +120,81 @@ export function dayTicks(domain: CycleDomain): number[] {
   return Array.from({ length: Math.floor(domain.days / step) + 1 }, (_, i) => i * step);
 }
 
-export function cycleChart(history: HistoryPoint[]): CycleChart | undefined {
+/** The cycle's highest close up to `untilDay`; the earliest one if several are equal. */
+export function cycleTop(cycle: HalvingCycle, untilDay = Infinity): CyclePoint {
+  return cycle.points.reduce((top, point) => point.day <= untilDay && point.price > top.price ? point : top, cycle.points[0]);
+}
+
+/**
+ * Continue the current cycle from today the way each earlier cycle moved over the rest of its own cycle.
+ * Timing is matched by distance from the top: today sits N days after the current top, so each earlier cycle is read
+ * from N days after its own top. An earlier cycle's top is its highest close within the days the current cycle has run,
+ * so a late rally near the next halving (as in March 2024) is not mistaken for that cycle's peak.
+ * Price starts at today's close and follows the earlier cycle's own ratio from that point, so every projection
+ * continues the real line without a jump. Projections run to `endDay` or until the earlier cycle's data ends.
+ */
+export function cycleProjections(cycles: HalvingCycle[], endDay: number): Projection[] {
+  const reference = cycles.at(-1);
+  if (!reference?.current || reference.points.length < 2) return [];
+  const top = cycleTop(reference);
+  if (top.day === 0) return [];
+  const today = reference.points.at(-1)!;
+  return cycles.slice(0, -1).flatMap((source) => {
+    const offset = cycleTop(source, today.day).day - top.day;
+    const anchor = cyclePointAt(source.points, today.day + offset);
+    // Without the earlier cycle's price for the matching day there is no honest starting ratio.
+    if (!anchor) return [];
+    const points: ProjectionPoint[] = [];
+    for (let day = today.day; day <= endDay; day++) {
+      // A day the earlier cycle has no price for stays a gap in the projection too.
+      const point = cyclePointAt(source.points, day + offset);
+      if (!point) continue;
+      const ratio = point.price / anchor.price;
+      points.push({ day, price: today.price * ratio, scaled: today.scaled * ratio, sourceDay: point.day });
+    }
+    return points.length > 1 ? [{ source, points }] : [];
+  });
+}
+
+export interface BandPoint {
+  day: number;
+  low: number;
+  median: number;
+  high: number;
+}
+
+/**
+ * The projections summed up day by day: lowest, median and highest scaled price. It covers only days every projection
+ * has, so it ends with the shortest one and leaves a gap wherever one of them has no price.
+ */
+export function projectionBand(projections: Projection[]): BandPoint[] {
+  if (!projections.length) return [];
+  const start = Math.max(...projections.map((projection) => projection.points[0].day));
+  const end = Math.min(...projections.map((projection) => projection.points.at(-1)!.day));
+  const band: BandPoint[] = [];
+  for (let day = start; day <= end; day++) {
+    const values = projections.map((projection) => cyclePointAt(projection.points, day)?.scaled);
+    if (values.some((value) => value === undefined)) continue;
+    const sorted = (values as number[]).sort((a, b) => a - b);
+    const middle = sorted.length >> 1;
+    band.push({ day, low: sorted[0], high: sorted.at(-1)!, median: sorted.length % 2 ? sorted[middle] : Math.sqrt(sorted[middle - 1] * sorted[middle]) });
+  }
+  return band;
+}
+
+/** Where the band ends: the range and median of the projections on their last shared day, for the note and label. */
+export function projectionRange(projections: Projection[]): BandPoint | undefined {
+  return projectionBand(projections).at(-1);
+}
+
+export function cycleChart(history: HistoryPoint[], { projected = false } = {}): CycleChart | undefined {
   const cycles = halvingCycles(history);
   if (!cycles.length) return undefined;
-  const domain = cycleDomain(cycles);
-  return { cycles, reference: cycles.at(-1)!, domain, yTicks: logTicks(domain), xTicks: dayTicks(domain) };
+  // Projections reach the length of the longest finished cycle, about when the next halving is due.
+  const endDay = Math.max(...cycles.filter((cycle) => !cycle.current).map((cycle) => cycle.points.at(-1)!.day), 0);
+  const projections = cycleProjections(cycles, endDay);
+  const domain = cycleDomain(cycles, projected ? projections.map((projection) => projection.points) : []);
+  return { cycles, reference: cycles.at(-1)!, projections, projected: projected && projections.length > 0, domain, yTicks: logTicks(domain), xTicks: dayTicks(domain) };
 }
 
 export type DayAxis = 'days' | 'dates';
@@ -150,7 +233,7 @@ export function cyclePath(points: CyclePoint[], domain: CycleDomain, width: numb
 }
 
 /** The cycle's own sample for a day, or undefined where that day has no price. */
-export function cyclePointAt(points: CyclePoint[], day: number): CyclePoint | undefined {
+export function cyclePointAt<T extends CyclePoint>(points: T[], day: number): T | undefined {
   let low = 0;
   let high = points.length - 1;
   while (low <= high) {
@@ -182,7 +265,14 @@ export const PLOT_SIZE = 1000;
  * The plot's grid, lines and labels as markup, shared by the static build and the browser so both draw the same chart.
  * The SVG stretches to the plot; text sits in HTML at matching percentages so it never distorts.
  */
-export function cycleChartMarkup(chart: CycleChart, locale: string, currency = 'USD', axis: DayAxis = 'days') {
+export interface MarkupOptions {
+  currency?: string;
+  axis?: DayAxis;
+  /** Cycles toggled off: their lines are hidden by the page, and their projections leave the band. */
+  hidden?: ReadonlySet<number>;
+}
+
+export function cycleChartMarkup(chart: CycleChart, locale: string, { currency = 'USD', axis = 'days', hidden = new Set() }: MarkupOptions = {}) {
   const { domain } = chart;
   const dates = axis === 'dates' ? dateTicks(chart) : [];
   const gridDays = axis === 'dates' ? dates.map((tick) => tick.day).filter((day) => day > 0) : chart.xTicks.slice(1);
@@ -196,9 +286,22 @@ export function cycleChartMarkup(chart: CycleChart, locale: string, currency = '
       return `<line class="grid-line grid-line--day" x1="${x}" x2="${x}" y1="0" y2="${PLOT_SIZE}" />`;
     }),
   ].join('');
+  const projections = chart.projected ? chart.projections.filter((projection) => !hidden.has(projection.source.year)) : [];
+  const band = projectionBand(projections);
+  // The band is drawn in unbroken runs of days, so a missing day stays a gap rather than being bridged.
+  const runs: BandPoint[][] = [];
+  band.forEach((point, index) => {
+    if (index === 0 || point.day !== band[index - 1].day + 1) runs.push([]);
+    runs.at(-1)!.push(point);
+  });
+  const xy = (day: number, value: number) => `${(xFraction(day, domain) * PLOT_SIZE).toFixed(2)},${(yFraction(value, domain) * PLOT_SIZE).toFixed(2)}`;
+  const bandPath = runs.filter((run) => run.length > 1).map((run) =>
+    `M${run.map((point) => xy(point.day, point.high)).join(' L')} L${run.toReversed().map((point) => xy(point.day, point.low)).join(' L')} Z`,
+  ).join(' ');
+  const medianPath = cyclePath(band.map((point) => ({ day: point.day, price: point.median, scaled: point.median })), domain, PLOT_SIZE, PLOT_SIZE);
   const lines = chart.cycles.map((cycle) =>
     `<path class="cycle-line" data-cycle-line="${cycle.year}" data-age="${cycleAge(chart, cycle)}" d="${cyclePath(cycle.points, domain, PLOT_SIZE, PLOT_SIZE)}" />`,
-  ).join('');
+  ).join('') + (band.length > 1 ? `<path class="projection-band" d="${bandPath}" /><path class="projection-line" d="${medianPath}" />` : '');
   const yTexts = chart.yTicks.map(({ value }) => formatCompactMoney(value, locale, currency));
   // An invisible copy of the longest label gives the axis its width in every language.
   const widest = yTexts.reduce((longest, text) => text.length > longest.length ? text : longest, '');
@@ -219,5 +322,13 @@ export function cycleChartMarkup(chart: CycleChart, locale: string, currency = '
     const last = cycle.points.at(-1)!;
     return `<span class="cycle-end" data-cycle-end="${cycle.year}" data-age="${cycleAge(chart, cycle)}" style="left:${percent(xFraction(last.day, domain))};top:${percent(yFraction(last.scaled, domain))}">${cycle.year}</span>`;
   }).join('');
-  return { grid, lines, yLabels, xLabels, endLabels };
+  // A ring on the current top (what the projections are timed from), and the median with its range where the band ends.
+  const top = band.length > 1 ? cycleTop(chart.reference) : undefined;
+  const end = band.at(-1);
+  const money = (value: number) => formatCompactMoney(value, locale, currency);
+  const projectionLabels = top && end
+    ? `<span class="cycle-top" style="left:${percent(xFraction(top.day, domain))};top:${percent(yFraction(top.scaled, domain))}"></span>`
+      + `<span class="projection-end" style="left:${percent(xFraction(end.day, domain))};top:${percent(yFraction(end.high, domain))}">${money(end.median)}<small>${money(end.low)}–${money(end.high)}</small></span>`
+    : '';
+  return { grid, lines, yLabels, xLabels, endLabels: endLabels + projectionLabels };
 }

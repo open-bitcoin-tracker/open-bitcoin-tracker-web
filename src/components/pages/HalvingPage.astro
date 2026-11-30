@@ -71,6 +71,8 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
 
     <footer class="halving-footer">
       <p class="halving-note" id="halving-note" data-note>{interpolate(t.note, { year, price: referencePrice })}</p>
+      <!-- Dashed continuations of the current cycle, one per earlier cycle. -->
+      <button type="button" class="projection-toggle" data-projection-toggle aria-pressed="false" disabled><span class="projection-swatch" aria-hidden="true"></span>{t.projection}</button>
       <!-- Days since each halving, or the current cycle's calendar dates for the same days. -->
       <fieldset class="axis-choice" data-axis-choice disabled>
         <legend class="sr-only">{t.axisLabel}</legend>
@@ -150,6 +152,9 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .halving-svg :global(.grid-line--day) { stroke-dasharray: 2 4; }
   .halving-svg :global(.cycle-line) { fill: none; stroke: var(--cycle-color); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: opacity 200ms ease; }
   .halving-svg :global(.cycle-line[data-age="0"]) { stroke-width: 2.25; }
+  /* Projections continue the current cycle, so they share its accent; the earlier cycle each follows sets its strength. */
+  .halving-svg :global(.projection-band) { fill: var(--color-accent); fill-opacity: .14; stroke: none; }
+  .halving-svg :global(.projection-line) { fill: none; stroke: var(--color-accent); stroke-width: 1.75; stroke-dasharray: 6 4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .halving-svg :global(.cycle-line[hidden]), .cycle-ends :global([hidden]) { display: none; }
   /* Pointing at a toggle brings its cycle forward. */
   .halving-page[data-highlight] :global(:is(.cycle-line, .cycle-end):not([data-highlighted])) { opacity: .2; }
@@ -158,6 +163,12 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .cycle-ends, .cursor-dots { position: absolute; inset: 0; pointer-events: none; }
   .cycle-ends :global(.cycle-end) { position: absolute; padding-left: .5rem; color: var(--cycle-color); font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; transform: translateY(-50%); transition: opacity 200ms ease; }
   .cycle-ends :global(.cycle-end[data-age="0"]) { color: var(--color-emphasis-ink); }
+  /* The median and range sit just above the band's end, right-aligned to it so they stay inside the plot. */
+  .cycle-ends :global(.projection-end) { position: absolute; display: grid; justify-items: end; padding-bottom: .375rem; color: var(--color-emphasis-ink); font-size: .875rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; transform: translate(-100%, -100%); }
+  .cycle-ends :global(.projection-end small) { color: var(--color-ink-muted); font-size: .6875rem; font-weight: 600; }
+  /* A ring on the current cycle's top: the point the projections are timed from. */
+  .cycle-ends :global(.cycle-top) { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border: 1.5px solid var(--color-accent); border-radius: 50%; }
+  .cursor-dots :global(.cursor-dot[data-projection]) { background: var(--color-paper); border-color: var(--color-accent); }
   .cursor-dots :global(.cursor-dot) { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border: 1.5px solid var(--color-paper); border-radius: 50%; background: var(--cycle-color); }
   .cursor-dots :global(.cursor-dot[data-age="0"]) { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-color: var(--color-ink); }
 
@@ -167,6 +178,8 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .readout-rows { display: grid; grid-template-columns: auto auto auto; align-items: baseline; gap: .375rem .875rem; font-size: .875rem; font-variant-numeric: tabular-nums; }
   .readout-rows :global(dt) { display: flex; align-items: center; gap: .4rem; font-weight: 600; }
   .readout-rows :global(dt::before) { content: ''; width: 10px; height: 3px; border-radius: 999px; background: var(--cycle-color); }
+  .readout-rows :global(dt[data-projection]) { font-weight: 500; }
+  .readout-rows :global(dt[data-projection]::before) { height: 0; border-top: 2px dashed var(--color-accent); border-radius: 0; background: none; }
   .readout-rows :global(dd) { margin: 0; text-align: end; }
   .readout-rows :global(.readout-price) { font-weight: 600; }
   .readout-rows :global(.readout-multiple) { color: var(--color-ink-muted); font-size: .8125rem; }
@@ -174,8 +187,14 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   /* The note and the axis switch share one row under the chart, so the switch costs the chart no height. */
   .halving-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem 1.5rem; margin-top: .5rem; }
   .halving-note { flex: 1 1 18rem; }
-  .halving-status { flex-basis: 100%; }
-  .axis-choice { display: flex; gap: .125rem; margin: 0 0 0 auto; padding: .1875rem; border: 0; border-radius: 999px; background: rgb(var(--color-ink-rgb) / .055); }
+  .halving-status { flex-basis: 100%; order: 1; }
+  .projection-toggle { display: inline-flex; align-items: center; gap: .5rem; min-height: 36px; margin-left: auto; padding: 0 .875rem; border-radius: 999px; color: var(--color-ink-muted); font-size: .8125rem; font-weight: 600; box-shadow: inset 0 0 0 1px var(--color-divider); cursor: pointer; transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+  .projection-toggle:not(:disabled):hover { color: var(--color-ink); }
+  .projection-toggle[aria-pressed="true"] { color: var(--color-ink); background: rgb(var(--color-ink-rgb) / .055); box-shadow: none; }
+  .projection-toggle:disabled { cursor: default; opacity: .5; }
+  .projection-swatch { width: 16px; height: 0; border-top: 2px dashed var(--color-accent); opacity: .5; }
+  .projection-toggle[aria-pressed="true"] .projection-swatch { opacity: 1; }
+  .axis-choice { display: flex; gap: .125rem; margin: 0; padding: .1875rem; border: 0; border-radius: 999px; background: rgb(var(--color-ink-rgb) / .055); }
   .axis-choice label { position: relative; cursor: pointer; }
   .axis-choice input { position: absolute; opacity: 0; pointer-events: none; }
   .axis-choice span { display: grid; place-items: center; min-width: 4.5rem; min-height: 30px; padding: 0 .875rem; border-radius: 999px; color: var(--color-ink-muted); font-size: .8125rem; font-weight: 600; transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
@@ -210,7 +229,7 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
     .x-axis :global(.x-label--mid) { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .axis-choice span, .halving-currency-trigger, .halving-currency-chevron, .halving-currency :global(.halving-currency-menu) { transition: none; animation: none; }
+    .projection-toggle, .axis-choice span, .halving-currency-trigger, .halving-currency-chevron, .halving-currency :global(.halving-currency-menu) { transition: none; animation: none; }
     .cycle-chip, .cycle-swatch, .halving-svg :global(.cycle-line), .cycle-ends :global(.cycle-end) { transition: none; }
   }
 </style>

@@ -18,6 +18,12 @@ export interface HalvingCopy {
   axisLabel: string;
   axisDays: string;
   axisDates: string;
+  /** The toggle under the chart that draws the rest of the current cycle from earlier cycles. */
+  projection: string;
+  /** A projection's name in the readout: the earlier cycle it follows. */
+  projectionRow: string;
+  /** Added to the note while projections show; `{median}`, `{low}` and `{high}` describe where the band ends. */
+  projectionNote: string;
   recentUnavailable: string;
   historyUnavailable: string;
 }
@@ -35,6 +41,9 @@ export const halving: Record<Lang, HalvingCopy> = {
     axisLabel: 'Horizontal axis',
     axisDays: 'Days',
     axisDates: 'Dates',
+    projection: 'Projection',
+    projectionRow: 'like {year}',
+    projectionNote: 'The shaded band continues {year} from today the way the earlier cycles moved from the same point after their tops; the dashed line is their median, ending near {median} (range {low}–{high}). A comparison with past cycles, not a forecast.',
     recentUnavailable: 'Recent prices unavailable. Showing history through {date}.',
     showingUsd: 'Showing prices in US dollars.',
     historyUnavailable: 'Price history unavailable.',
@@ -51,6 +60,9 @@ export const halving: Record<Lang, HalvingCopy> = {
     axisLabel: 'Eje horizontal',
     axisDays: 'Días',
     axisDates: 'Fechas',
+    projection: 'Proyección',
+    projectionRow: 'como {year}',
+    projectionNote: 'La banda sombreada continúa {year} desde hoy como se movieron los ciclos anteriores desde el mismo punto tras sus máximos; la línea discontinua es su mediana y termina cerca de {median} (rango {low}–{high}). Es una comparación con ciclos pasados, no una predicción.',
     recentUnavailable: 'Precios recientes no disponibles. Se muestra el historial hasta el {date}.',
     showingUsd: 'Se muestran los precios en dólares estadounidenses.',
     historyUnavailable: 'Historial de precios no disponible.',
@@ -67,6 +79,9 @@ export const halving: Record<Lang, HalvingCopy> = {
     axisLabel: 'Eixo horizontal',
     axisDays: 'Dias',
     axisDates: 'Datas',
+    projection: 'Projeção',
+    projectionRow: 'como {year}',
+    projectionNote: 'A faixa sombreada continua {year} a partir de hoje como os ciclos anteriores se moveram desde o mesmo ponto após seus topos; a linha tracejada é a mediana deles e termina perto de {median} (faixa {low}–{high}). É uma comparação com ciclos passados, não uma previsão.',
     recentUnavailable: 'Preços recentes indisponíveis. Mostrando o histórico até {date}.',
     showingUsd: 'Mostrando os preços em dólares americanos.',
     historyUnavailable: 'Histórico de preços indisponível.',
@@ -83,6 +98,9 @@ export const halving: Record<Lang, HalvingCopy> = {
     axisLabel: 'Axe horizontal',
     axisDays: 'Jours',
     axisDates: 'Dates',
+    projection: 'Projection',
+    projectionRow: 'comme {year}',
+    projectionNote: 'La bande ombrée prolonge {year} à partir d’aujourd’hui comme les cycles précédents ont évolué depuis le même point après leur sommet ; la ligne pointillée est leur médiane et finit vers {median} (fourchette {low}–{high}). Une comparaison avec les cycles passés, pas une prévision.',
     recentUnavailable: 'Cours récents indisponibles. Historique affiché jusqu’au {date}.',
     showingUsd: 'Cours affichés en dollars américains.',
     historyUnavailable: 'Historique des cours indisponible.',
@@ -99,6 +117,9 @@ export const halving: Record<Lang, HalvingCopy> = {
     axisLabel: 'Horizontale Achse',
     axisDays: 'Tage',
     axisDates: 'Datum',
+    projection: 'Projektion',
+    projectionRow: 'wie {year}',
+    projectionNote: 'Das schattierte Band setzt {year} ab heute so fort, wie sich die früheren Zyklen vom selben Punkt nach ihrem Hoch entwickelt haben; die gestrichelte Linie ist ihr Median und endet bei etwa {median} (Spanne {low}–{high}). Ein Vergleich mit früheren Zyklen, keine Prognose.',
     recentUnavailable: 'Aktuelle Kurse nicht verfügbar. Kursverlauf bis {date}.',
     showingUsd: 'Kurse werden in US-Dollar angezeigt.',
     historyUnavailable: 'Kursverlauf nicht verfügbar.',
@@ -115,6 +136,9 @@ export const halving: Record<Lang, HalvingCopy> = {
     axisLabel: 'Asse orizzontale',
     axisDays: 'Giorni',
     axisDates: 'Date',
+    projection: 'Proiezione',
+    projectionRow: 'come {year}',
+    projectionNote: 'La fascia ombreggiata prosegue il {year} da oggi come si sono mossi i cicli precedenti dallo stesso punto dopo il loro massimo; la linea tratteggiata è la loro mediana e finisce vicino a {median} (intervallo {low}–{high}). Un confronto con i cicli passati, non una previsione.',
     recentUnavailable: 'Prezzi recenti non disponibili. Storico mostrato fino al {date}.',
     showingUsd: 'Prezzi mostrati in dollari statunitensi.',
     historyUnavailable: 'Storico dei prezzi non disponibile.',
@@ -131,6 +155,9 @@ export const halving: Record<Lang, HalvingCopy> = {
     axisLabel: 'Горизонтальная ось',
     axisDays: 'Дни',
     axisDates: 'Даты',
+    projection: 'Проекция',
+    projectionRow: 'как {year}',
+    projectionNote: 'Затенённая полоса продолжает цикл {year} от сегодняшнего дня так, как двигались прошлые циклы с той же точки после своих пиков; пунктир — их медиана, она заканчивается около {median} (диапазон {low}–{high}). Это сравнение с прошлыми циклами, а не прогноз.',
     recentUnavailable: 'Свежие цены недоступны. История показана до {date}.',
     showingUsd: 'Цены показаны в долларах США.',
     historyUnavailable: 'История курса недоступна.',
@@ -147,6 +174,9 @@ export const halving: Record<Lang, HalvingCopy> = {
     axisLabel: 'Yatay eksen',
     axisDays: 'Gün',
     axisDates: 'Tarih',
+    projection: 'Projeksiyon',
+    projectionRow: '{year} gibi',
+    projectionNote: 'Gölgeli bant {year} döngüsünü bugünden itibaren, önceki döngülerin zirvelerinden sonraki aynı noktadan hareket ettiği gibi sürdürür; kesikli çizgi bunların medyanıdır ve {median} civarında biter (aralık {low}–{high}). Geçmiş döngülerle bir karşılaştırma, tahmin değil.',
     recentUnavailable: 'Son fiyatlar kullanılamıyor. Geçmiş {date} tarihine kadar gösteriliyor.',
     showingUsd: 'Fiyatlar ABD doları cinsinden gösteriliyor.',
     historyUnavailable: 'Fiyat geçmişi kullanılamıyor.',
@@ -163,6 +193,9 @@ export const halving: Record<Lang, HalvingCopy> = {
     axisLabel: 'Trục ngang',
     axisDays: 'Số ngày',
     axisDates: 'Ngày tháng',
+    projection: 'Dự phóng',
+    projectionRow: 'như {year}',
+    projectionNote: 'Dải tô màu tiếp nối chu kỳ {year} từ hôm nay theo cách các chu kỳ trước đã đi từ cùng thời điểm sau đỉnh của chúng; đường nét đứt là trung vị, kết thúc quanh {median} (khoảng {low}–{high}). Đây là phép so sánh với các chu kỳ trước, không phải dự báo.',
     recentUnavailable: 'Không có giá gần đây. Đang hiển thị lịch sử đến {date}.',
     showingUsd: 'Đang hiển thị giá bằng đô la Mỹ.',
     historyUnavailable: 'Không có lịch sử giá.',
@@ -179,6 +212,9 @@ export const halving: Record<Lang, HalvingCopy> = {
     axisLabel: '横軸',
     axisDays: '日数',
     axisDates: '日付',
+    projection: '延長線',
+    projectionRow: '{year}型',
+    projectionNote: '網掛けの帯は、過去のサイクルが天井から同じ時点以降にたどった動きを今日から{year}サイクルに当てはめたものです。点線はその中央値で、{median}前後で終わります（範囲 {low}〜{high}）。過去のサイクルとの比較であり、予測ではありません。',
     recentUnavailable: '最新の価格を取得できません。{date}までの履歴を表示しています。',
     showingUsd: '価格を米ドルで表示しています。',
     historyUnavailable: '価格履歴を取得できません。',

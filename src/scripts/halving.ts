@@ -1,6 +1,6 @@
 import { DAY_MS, mergeHistory, parseHistory, type HistoryPoint } from '../lib/bitcoin-chart';
 import { parseCandles } from '../lib/bitcoin-range';
-import { cycleAge, cycleChart, cycleChartMarkup, cycleDate, cyclePointAt, formatCompactMoney, formatMultiple, xFraction, yFraction, HALVINGS, PLOT_SIZE, type CycleChart, type DayAxis } from '../lib/halving-cycles';
+import { cycleAge, cycleChart, cycleChartMarkup, cycleDate, cyclePointAt, formatCompactMoney, formatMultiple, projectionRange, xFraction, yFraction, HALVINGS, PLOT_SIZE, type CycleChart, type DayAxis } from '../lib/halving-cycles';
 import { CurrencyRates, isCurrency, type Currency } from '../lib/bitcoin-currency';
 import { readDisplayPreferences, saveDisplayPreferences, subscribeCurrencyPreference } from '../lib/bitcoin-display-preferences';
 import { createCurrencyPicker } from '../lib/currency-picker';
@@ -58,11 +58,25 @@ export function initHalvingChart(root: HTMLElement) {
       if (chart) render(chart);
     });
   });
+  // Projections are opt-in and also kept between visits.
+  const projectionKey = 'halving-cycles-projection';
+  const projectionToggle = root.querySelector<HTMLButtonElement>('[data-projection-toggle]')!;
+  let projected = false;
+  try { projected = localStorage.getItem(projectionKey) === 'on'; } catch { /* Off by default. */ }
+  projectionToggle.setAttribute('aria-pressed', String(projected));
+  projectionToggle.addEventListener('click', () => {
+    projected = !projected;
+    projectionToggle.setAttribute('aria-pressed', String(projected));
+    try { localStorage.setItem(projectionKey, projected ? 'on' : 'off'); } catch { /* Keep the choice for this visit. */ }
+    // The price range can grow to fit the projections, so the whole chart is redrawn.
+    draw();
+  });
   const fullDate = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
   const monthYear = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', timeZone: 'UTC' });
   const number = new Intl.NumberFormat(locale);
   const money = (value: number) => formatCompactMoney(value, locale, shown);
-  const lastDay = () => Math.max(...(chart?.cycles.map((cycle) => cycle.points.at(-1)!.day) ?? [0]));
+  const lastDay = () => Math.max(...(chart?.cycles.map((cycle) => cycle.points.at(-1)!.day) ?? [0]),
+    ...(chart?.projected ? chart.projections.map((projection) => projection.points.at(-1)!.day) : []));
 
   function draw() {
     if (!cycleHistory.length) return;
@@ -72,7 +86,7 @@ export function initHalvingChart(root: HTMLElement) {
     // Keep the US dollar drawing hidden while the saved currency's rates load.
     root.toggleAttribute('data-converting', fxStatus === 'loading');
     shown = converted ? currency : 'USD';
-    const next = cycleChart(converted ?? cycleHistory);
+    const next = cycleChart(converted ?? cycleHistory, { projected });
     if (next) render(next);
     status.textContent = [
       fxStatus === 'loading' ? fxCopy.fxLoading : '',
@@ -120,7 +134,8 @@ export function initHalvingChart(root: HTMLElement) {
   function render(next: CycleChart) {
     chart = next;
     axisChoice.disabled = false;
-    const markup = cycleChartMarkup(next, locale, shown, axis);
+    projectionToggle.disabled = !next.projections.length;
+    const markup = cycleChartMarkup(next, locale, { currency: shown, axis, hidden });
     grid.innerHTML = markup.grid;
     lines.innerHTML = markup.lines;
     ends.innerHTML = markup.endLabels;
@@ -128,25 +143,39 @@ export function initHalvingChart(root: HTMLElement) {
     xLabels.innerHTML = markup.xLabels;
     const year = String(next.reference.year);
     const price = new Intl.NumberFormat(locale, { style: 'currency', currency: shown, maximumFractionDigits: 0 });
-    note.textContent = interpolate(copy.note, { year, price: price.format(next.reference.startPrice) });
+    const range = next.projected ? projectionRange(next.projections.filter((projection) => !hidden.has(projection.source.year))) : undefined;
+    note.textContent = [
+      interpolate(copy.note, { year, price: price.format(next.reference.startPrice) }),
+      range ? interpolate(copy.projectionNote, { year, low: money(range.low), high: money(range.high), median: money(range.median) }) : '',
+    ].filter(Boolean).join(' ');
     plot.setAttribute('aria-label', interpolate(copy.chartLabel, { year }));
     applyVisibility();
     if (day !== undefined) inspect(day);
   }
 
   function applyVisibility() {
-    root.querySelectorAll<SVGElement | HTMLElement>('[data-cycle-line], [data-cycle-end]').forEach((element) => {
-      const year = Number(element.dataset.cycleLine ?? element.dataset.cycleEnd);
-      element.toggleAttribute('hidden', hidden.has(year));
+    // A hidden cycle also hides the projection that follows it.
+    root.querySelectorAll<SVGElement | HTMLElement>('[data-cycle-line], [data-cycle-end], [data-projection], [data-projection-end]').forEach((element) => {
+      element.toggleAttribute('hidden', hidden.has(cycleYear(element)));
     });
   }
 
+  const cycleYear = (element: HTMLElement | SVGElement) => Number(element.dataset.cycleLine ?? element.dataset.cycleEnd ?? element.dataset.projection ?? element.dataset.projectionEnd);
+
+  /** Rows for the readout: each visible cycle with a price that day, then each visible projection. */
   function visibleRows(at: number) {
     if (!chart) return [];
-    return chart.cycles.flatMap((cycle) => {
+    const reference = chart.reference;
+    const actual = chart.cycles.flatMap((cycle) => {
       const point = hidden.has(cycle.year) ? undefined : cyclePointAt(cycle.points, at);
-      return point ? [{ cycle, point, age: cycleAge(chart!, cycle) }] : [];
-    }).sort((a, b) => b.point.scaled - a.point.scaled);
+      return point ? [{ cycle, point, age: cycleAge(chart!, cycle), projection: false, label: String(cycle.year), multiple: point.price / cycle.startPrice, date: cycleDate(cycle, point.day) }] : [];
+    });
+    const projected = (chart.projected ? chart.projections : []).flatMap(({ source, points }) => {
+      // The projection's own first day repeats today's real price, so it only shows after today.
+      const point = hidden.has(source.year) || at <= points[0].day ? undefined : cyclePointAt(points, at);
+      return point ? [{ cycle: source, point, age: cycleAge(chart!, source), projection: true, label: interpolate(copy.projectionRow, { year: String(source.year) }), multiple: point.price / reference.startPrice, date: cycleDate(source, point.sourceDay) }] : [];
+    });
+    return [...actual, ...projected].sort((a, b) => b.point.scaled - a.point.scaled);
   }
 
   function inspect(at: number) {
@@ -157,14 +186,15 @@ export function initHalvingChart(root: HTMLElement) {
     cursorLine.setAttribute('x2', String(x * PLOT_SIZE));
     cursorLine.setAttribute('visibility', 'visible');
     const rows = visibleRows(day);
-    dots.innerHTML = rows.map(({ cycle, point, age }) =>
-      `<span class="cursor-dot" data-age="${age}" data-cycle-dot="${cycle.year}" style="left:${(x * 100).toFixed(3)}%;top:${(yFraction(point.scaled, chart!.domain) * 100).toFixed(3)}%"></span>`,
+    dots.innerHTML = rows.map(({ cycle, point, age, projection }) =>
+      `<span class="cursor-dot" data-age="${age}" data-cycle-dot="${cycle.year}"${projection ? ' data-projection' : ''} style="left:${(x * 100).toFixed(3)}%;top:${(yFraction(point.scaled, chart!.domain) * 100).toFixed(3)}%"></span>`,
     ).join('');
     readoutDay.textContent = dayLabel(day);
     readoutRows.toggleAttribute('data-dates', axis === 'dates');
     // With dates on the axis, each cycle also shows the date it reached this day.
-    readoutRows.innerHTML = rows.map(({ cycle, point, age }) =>
-      `<dt data-age="${age}">${cycle.year}</dt><dd class="readout-price">${money(point.scaled)}</dd><dd class="readout-multiple">${formatMultiple(point.price / cycle.startPrice, locale)}</dd>${axis === 'dates' ? `<dd class="readout-date">${monthYear.format(cycleDate(cycle, point.day))}</dd>` : ''}`,
+    // Projections show the earlier cycle's matching month, and their multiple of the current halving's price.
+    readoutRows.innerHTML = rows.map(({ point, age, projection, label, multiple, date }) =>
+      `<dt data-age="${age}"${projection ? ' data-projection' : ''}>${label}</dt><dd class="readout-price">${money(point.scaled)}</dd><dd class="readout-multiple">${formatMultiple(multiple, locale)}</dd>${axis === 'dates' ? `<dd class="readout-date">${monthYear.format(date)}</dd>` : ''}`,
     ).join('');
     readout.hidden = !rows.length;
     // The readout sits right of the cursor when it fits there, otherwise left of it.
@@ -216,7 +246,7 @@ export function initHalvingChart(root: HTMLElement) {
     const rows = inspect(next) ?? [];
     announcer.textContent = [
       dayLabel(day!),
-      ...rows.map(({ cycle, point }) => interpolate(copy.announce, { year: String(cycle.year), price: money(point.scaled), multiple: formatMultiple(point.price / cycle.startPrice, locale) })),
+      ...rows.map(({ point, label, multiple }) => interpolate(copy.announce, { year: label, price: money(point.scaled), multiple: formatMultiple(multiple, locale) })),
     ].join('. ');
   });
 
@@ -226,8 +256,9 @@ export function initHalvingChart(root: HTMLElement) {
       const show = hidden.has(year);
       if (show) hidden.delete(year); else hidden.add(year);
       toggle.setAttribute('aria-pressed', String(show));
+      // Redraw so the projection band and its range leave out hidden cycles.
+      if (chart) render(chart); else applyVisibility();
       highlight(show ? year : undefined);
-      applyVisibility();
       if (day !== undefined) inspect(day);
     });
     toggle.addEventListener('pointerenter', () => highlight(hidden.has(year) ? undefined : year));
@@ -238,8 +269,8 @@ export function initHalvingChart(root: HTMLElement) {
 
   function highlight(year: number | undefined) {
     root.toggleAttribute('data-highlight', year !== undefined);
-    root.querySelectorAll<HTMLElement | SVGElement>('[data-cycle-line], [data-cycle-end]').forEach((element) => {
-      element.toggleAttribute('data-highlighted', Number(element.dataset.cycleLine ?? element.dataset.cycleEnd) === year);
+    root.querySelectorAll<HTMLElement | SVGElement>('[data-cycle-line], [data-cycle-end], [data-projection], [data-projection-end]').forEach((element) => {
+      element.toggleAttribute('data-highlighted', cycleYear(element) === year);
     });
   }
 
