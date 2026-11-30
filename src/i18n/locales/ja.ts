@@ -34,6 +34,7 @@ export const ja: Dict = {
     priceDescription: 'ビットコインのリアルタイム価格と2010年からの価格履歴。',
     earthDescription: 'ビットコインを地球の陸地の割合として見てみよう。',
     wealthDescription: 'ビットコインの時価総額を他の資産と比べてみよう。',
+    halvingDescription: '半減期ごとのビットコイン価格を比べてみよう。',
     supplyDescription: '法定通貨の供給量が毎年増える一方、ビットコインの供給量は増えないことを見てみよう。',
   },
 

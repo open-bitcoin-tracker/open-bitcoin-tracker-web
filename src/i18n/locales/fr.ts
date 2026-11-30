@@ -34,6 +34,7 @@ export const fr: Dict = {
     priceDescription: 'Le cours du Bitcoin en direct et son historique depuis 2010.',
     earthDescription: 'Explore Bitcoin comme une part des terres émergées de la planète.',
     wealthDescription: 'Compare la capitalisation de Bitcoin à celle des autres actifs.',
+    halvingDescription: 'Compare le cours du Bitcoin après chaque halving.',
     supplyDescription: 'Découvre comment la masse monétaire des monnaies fiat augmente chaque année, tandis que celle du bitcoin reste inchangée.',
   },
 

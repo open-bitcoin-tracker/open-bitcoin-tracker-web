@@ -1,0 +1,166 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Nav from '../Nav.astro';
+import bundledHistory from '../../../public/data/btc-history.csv?raw';
+import { parseHistory } from '../../lib/bitcoin-chart';
+import { cycleAge, cycleChart, cycleChartMarkup, PLOT_SIZE } from '../../lib/halving-cycles';
+import { interpolate } from '../../features/supply/model';
+import { resolveLang } from '../../i18n/utils';
+import { halving } from '../../i18n/halving';
+
+const lang = resolveLang(Astro.currentLocale);
+const t = halving[lang];
+const chart = cycleChart(parseHistory(bundledHistory));
+if (!chart) throw new Error('The bundled price history has no halving cycles.');
+const markup = cycleChartMarkup(chart, lang);
+const year = String(chart.reference.year);
+const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(chart.reference.startPrice);
+---
+<Layout title={`${t.title} — Open Bitcoin Tracker`} description={t.description}>
+  <Nav />
+  <main id="main-content" class="halving-page" data-halving data-copy={JSON.stringify(t)} data-locale={lang}>
+    <header class="halving-header">
+      <h1>{t.title}</h1>
+      <div class="cycle-legend" role="group" aria-label={t.cyclesLabel}>
+        {chart.cycles.toReversed().map((cycle) => (
+          <button type="button" class="cycle-chip" data-cycle-toggle={cycle.year} data-age={cycleAge(chart, cycle)} aria-pressed="true">
+            <span class="cycle-swatch" aria-hidden="true"></span>{cycle.year}
+          </button>
+        ))}
+      </div>
+    </header>
+
+    <figure class="halving-figure">
+      <p class="axis-title axis-title--y" data-y-title>{interpolate(t.yAxis, { year })}</p>
+      <div class="halving-frame">
+        <div class="y-axis" data-y-labels aria-hidden="true" set:html={markup.yLabels} />
+        <div class="halving-plot" data-plot tabindex="0" role="img" aria-label={interpolate(t.chartLabel, { year })} aria-describedby="halving-note halving-hint">
+          <svg class="halving-svg" viewBox={`0 0 ${PLOT_SIZE} ${PLOT_SIZE}`} preserveAspectRatio="none" aria-hidden="true">
+            <g data-grid set:html={markup.grid} />
+            <g data-lines set:html={markup.lines} />
+            <line class="cursor-line" data-cursor-line x1="0" x2="0" y1="0" y2={PLOT_SIZE} visibility="hidden" />
+          </svg>
+          <div class="cycle-ends" data-ends aria-hidden="true" set:html={markup.endLabels} />
+          <div class="cursor-dots" data-dots aria-hidden="true"></div>
+          <div class="readout" data-readout aria-hidden="true" hidden>
+            <p class="readout-day" data-readout-day></p>
+            <dl class="readout-rows" data-readout-rows></dl>
+          </div>
+        </div>
+        <div class="x-axis" data-x-labels aria-hidden="true" set:html={markup.xLabels} />
+      </div>
+      <p class="axis-title axis-title--x">{t.xAxis}</p>
+    </figure>
+
+    <footer class="halving-footer">
+      <p class="halving-note" id="halving-note" data-note>{interpolate(t.note, { year, price: referencePrice })}</p>
+      <p class="halving-status" data-status role="status"></p>
+      <p class="sr-only" id="halving-hint">{t.keyboardHint}</p>
+      <p class="sr-only" data-announce aria-live="polite"></p>
+    </footer>
+  </main>
+</Layout>
+
+<script>
+  import { initHalvingChart } from '../../scripts/halving';
+  document.querySelectorAll<HTMLElement>('[data-halving]').forEach(initHalvingChart);
+</script>
+
+<style>
+  .halving-page {
+    --halving-gap: 1rem;
+    --header-controls-room: calc(var(--menu-control-size) + clamp(1.5rem, 4vw, 4rem));
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 120rem;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: var(--menu-control-top) clamp(1rem, 3vw, 2.5rem) var(--halving-gap);
+    /* The current cycle is the accent; older cycles step back in ink so the newest reads first. */
+    --cycle-0: var(--color-accent);
+    --cycle-1: rgb(var(--color-ink-rgb) / .7);
+    --cycle-2: rgb(var(--color-ink-rgb) / .45);
+    --cycle-3: rgb(var(--color-ink-rgb) / .26);
+  }
+  .halving-page :global([data-age="0"]) { --cycle-color: var(--cycle-0); }
+  .halving-page :global([data-age="1"]) { --cycle-color: var(--cycle-1); }
+  .halving-page :global([data-age="2"]) { --cycle-color: var(--cycle-2); }
+  .halving-page :global([data-age="3"]) { --cycle-color: var(--cycle-3); }
+
+  /* The title and the cycle toggles share the menu button's row. */
+  .halving-header { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem clamp(1rem, 2.5vw, 2.5rem); min-height: var(--menu-control-size); margin-bottom: var(--halving-gap); padding-right: var(--header-controls-room); }
+  .halving-header h1 { font-size: clamp(1.375rem, 2.4vw, 2rem); font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+  .cycle-legend { display: flex; flex-wrap: wrap; gap: .375rem; padding-left: clamp(1rem, 2.5vw, 2.5rem); border-left: 1px solid var(--color-divider); }
+  .cycle-chip { display: inline-flex; align-items: center; gap: .5rem; min-height: 36px; padding: 0 .875rem; border-radius: 999px; background: rgb(var(--color-ink-rgb) / .055); color: var(--color-ink); font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: color 150ms ease, background-color 150ms ease, opacity 150ms ease; }
+  .cycle-chip:hover { background: var(--hover-tint); }
+  .cycle-chip[aria-pressed="false"] { color: var(--color-ink-muted); background: none; box-shadow: inset 0 0 0 1px var(--color-divider); }
+  .cycle-swatch { width: 14px; height: 3px; border-radius: 999px; background: var(--cycle-color); transition: opacity 150ms ease; }
+  .cycle-chip[aria-pressed="false"] .cycle-swatch { opacity: .3; }
+
+  .halving-figure { display: flex; flex-direction: column; flex: 1; min-height: 20rem; margin: 0; }
+  .axis-title { color: var(--color-ink-muted); font-size: .6875rem; font-weight: 600; letter-spacing: .06em; line-height: 1.3; text-transform: uppercase; }
+  .axis-title--y { margin-bottom: .75rem; }
+  .axis-title--x { align-self: flex-end; margin-top: .25rem; margin-right: 2.5rem; }
+  .halving-frame { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; flex: 1; min-height: 0; padding-right: 2.5rem; }
+  /* The right padding leaves room for the year labels at the end of the longest cycles. */
+  .y-axis { position: relative; padding-right: .75rem; }
+  .y-axis :global(.y-sizer) { display: block; height: 0; overflow: hidden; visibility: hidden; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+  .x-axis { position: relative; grid-column: 2; height: 1.75rem; }
+  .y-axis :global(.y-label), .x-axis :global(.x-label) { position: absolute; color: var(--color-ink-muted); font-size: .75rem; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+  .y-axis :global(.y-label) { right: .75rem; transform: translateY(-50%); }
+  .y-axis :global(.y-label--major) { color: var(--color-ink); }
+  .x-axis :global(.x-label) { top: .625rem; transform: translateX(-50%); }
+
+  .halving-plot { position: relative; min-height: 0; border-bottom: 1px solid var(--color-divider); cursor: crosshair; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; outline: none; }
+  /* Keyboard focus shows as a short accent line, like the price chart. */
+  .halving-plot:focus-visible::after { content: ''; position: absolute; top: -.5rem; left: 0; width: 2.5rem; height: 3px; border-radius: 999px; background: var(--color-emphasis-ink); }
+  .halving-svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+  .halving-svg :global(.grid-line) { stroke: var(--color-divider); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .halving-svg :global(.grid-line--day) { stroke-dasharray: 2 4; }
+  .halving-svg :global(.cycle-line) { fill: none; stroke: var(--cycle-color); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: opacity 200ms ease; }
+  .halving-svg :global(.cycle-line[data-age="0"]) { stroke-width: 2.25; }
+  .halving-svg :global(.cycle-line[hidden]), .cycle-ends :global([hidden]) { display: none; }
+  /* Pointing at a toggle brings its cycle forward. */
+  .halving-page[data-highlight] :global(:is(.cycle-line, .cycle-end):not([data-highlighted])) { opacity: .2; }
+  .cursor-line { stroke: var(--color-ink-muted); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+
+  .cycle-ends, .cursor-dots { position: absolute; inset: 0; pointer-events: none; }
+  .cycle-ends :global(.cycle-end) { position: absolute; padding-left: .5rem; color: var(--cycle-color); font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; transform: translateY(-50%); transition: opacity 200ms ease; }
+  .cycle-ends :global(.cycle-end[data-age="0"]) { color: var(--color-emphasis-ink); }
+  .cursor-dots :global(.cursor-dot) { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border: 1.5px solid var(--color-paper); border-radius: 50%; background: var(--cycle-color); }
+  .cursor-dots :global(.cursor-dot[data-age="0"]) { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-color: var(--color-ink); }
+
+  .readout { position: absolute; top: .5rem; z-index: 1; min-width: 11rem; padding: .75rem .875rem; border: var(--card-border); background: var(--card-bg); box-shadow: var(--shadow-card); pointer-events: none; }
+  .readout[hidden] { display: none; }
+  .readout-day { margin-bottom: .5rem; color: var(--color-ink-muted); font-size: .6875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .readout-rows { display: grid; grid-template-columns: auto auto auto; align-items: baseline; gap: .375rem .875rem; font-size: .875rem; font-variant-numeric: tabular-nums; }
+  .readout-rows :global(dt) { display: flex; align-items: center; gap: .4rem; font-weight: 600; }
+  .readout-rows :global(dt::before) { content: ''; width: 10px; height: 3px; border-radius: 999px; background: var(--cycle-color); }
+  .readout-rows :global(dd) { margin: 0; text-align: end; }
+  .readout-rows :global(.readout-price) { font-weight: 600; }
+  .readout-rows :global(.readout-multiple) { color: var(--color-ink-muted); font-size: .8125rem; }
+
+  .halving-footer { display: grid; gap: .25rem; margin-top: .5rem; }
+  .halving-note, .halving-status { color: var(--color-ink-muted); font-size: .8125rem; line-height: 1.45; }
+  .halving-status:empty { display: none; }
+
+  @media (max-width: 700px) {
+    .halving-page { --halving-gap: .75rem; }
+    .halving-header { padding-right: 0; }
+    .halving-header h1 { min-height: var(--menu-control-size); display: flex; align-items: center; padding-right: var(--header-controls-room); }
+    .cycle-legend { width: 100%; padding-left: 0; border-left: 0; }
+    .cycle-chip { flex: 1; justify-content: center; padding: 0 .5rem; }
+    .x-axis :global(.x-label--minor) { display: none; }
+    .y-axis { padding-right: .5rem; }
+    .y-axis :global(:is(.y-label, .y-sizer)) { font-size: .6875rem; }
+    .y-axis :global(.y-label) { right: .5rem; }
+  }
+  /* On phones only every fourth day label fits. */
+  @media (max-width: 480px) {
+    .x-axis :global(.x-label--mid) { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cycle-chip, .cycle-swatch, .halving-svg :global(.cycle-line), .cycle-ends :global(.cycle-end) { transition: none; }
+  }
+</style>

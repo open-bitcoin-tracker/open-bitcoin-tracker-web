@@ -15,6 +15,8 @@ import BitcoinPreview from '../BitcoinPreview.astro';
 import VideoPreview from '../VideoPreview.astro';
 import WealthPreview from '../WealthPreview.astro';
 import { wealth } from '../../i18n/wealth';
+import HalvingPreview from '../HalvingPreview.astro';
+import { halving } from '../../i18n/halving';
 import ProjectFooter from '../ProjectFooter.astro';
 import earthLightPreview from '../../assets/previews/earth-light.png';
 import earthDarkPreview from '../../assets/previews/earth-dark.png';
@@ -74,6 +76,13 @@ const href = (path: string) => getRelativeLocaleUrl(lang, path);
             <div class="tool-heading"><h2>{wealth[lang].title}</h2></div>
             <figure class="secondary-preview"><WealthPreview /></figure>
             <div class="tool-description"><p>{home.wealthDescription}</p></div>
+          </a>
+        </article>
+        <article class="halving-tool">
+          <a class="tool-link secondary-tool" href={href('halving-cycles')}>
+            <div class="tool-heading"><h2>{halving[lang].title}</h2></div>
+            <figure class="secondary-preview halving-preview-frame"><HalvingPreview /></figure>
+            <div class="tool-description"><p>{home.halvingDescription}</p></div>
           </a>
         </article>
       </div>
@@ -161,12 +170,13 @@ const href = (path: string) => getRelativeLocaleUrl(lang, path);
   .chart-copy h2 { font-size: clamp(2.5rem, 3.8vw, 3.75rem); line-height: 1; letter-spacing: -.015em; }
   .chart-copy .text-action { margin-top: auto; padding-top: 2rem; }
   .chart-copy > p { margin-top: 1rem; color: var(--color-ink-muted); font-size: .875rem; line-height: 1.65; }
-  .explore-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; padding-block: 3rem; }
+  .explore-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 2.5rem; padding-block: 3rem; }
   .tool-heading { display: flex; align-items: center; gap: .75rem; padding-block: 0 1.2rem; }
   .tool-heading h2 { font-size: clamp(1.75rem, 2.6vw, 2.5rem); line-height: 1.1; }
   .secondary-preview { position: relative; height: var(--landing-secondary-height, clamp(200px, 23vw, 280px)); border: 1px solid var(--color-divider); background: #202629; overflow: hidden; }
   .secondary-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .earth-preview img { position: absolute; inset: 0; object-position: center; }
+  .halving-preview-frame { background: var(--card-bg); }
   .earth-preview .earth-preview-dark { display: none; }
   :global(html.dark) .earth-preview .earth-preview-light { display: none; }
   :global(html.dark) .earth-preview .earth-preview-dark { display: block; }
@@ -203,7 +213,6 @@ const href = (path: string) => getRelativeLocaleUrl(lang, path);
     .masthead { grid-template-columns: minmax(0, 1fr); }
     .chart-feature { grid-template-columns: 1fr 1.8fr; }
     .explore-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
-    .wealth-tool { grid-column: 1 / -1; }
     .tool-description { flex-direction: column; gap: .6rem; }
   }
   @media (max-width: 700px) {
@@ -218,7 +227,6 @@ const href = (path: string) => getRelativeLocaleUrl(lang, path);
     .chart-copy .text-action { grid-column: 1 / -1; padding-top: .4rem; margin: 0; font-size: .75rem; }
     .chart-copy > p { grid-column: 1 / -1; margin: 0; max-width: none; font-size: .75rem; }
     .explore-grid { grid-template-columns: 1fr; gap: 2rem; padding-block: 2rem; }
-    .wealth-tool { grid-column: auto; }
     .tool-heading { padding-bottom: .8rem; }
     .tool-heading h2 { font-size: 2rem; }
     .secondary-preview { height: auto; aspect-ratio: 1.8; }

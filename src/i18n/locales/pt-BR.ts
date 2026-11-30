@@ -34,6 +34,7 @@ export const ptBR: Dict = {
     priceDescription: 'Preço do Bitcoin ao vivo e histórico desde 2010.',
     earthDescription: 'Explore o Bitcoin como uma parcela da superfície terrestre.',
     wealthDescription: 'Compare o valor de mercado do Bitcoin com outros ativos.',
+    halvingDescription: 'Compare o preço do Bitcoin depois de cada halving.',
     supplyDescription: 'Veja como a oferta de moeda fiduciária aumenta a cada ano e a de bitcoin não.',
   },
 

@@ -34,6 +34,7 @@ export const es: Dict = {
     priceDescription: 'Precio de Bitcoin en directo e historial desde 2010.',
     earthDescription: 'Explora Bitcoin como una parte de la superficie terrestre.',
     wealthDescription: 'Compara la capitalización de mercado de Bitcoin con otros activos.',
+    halvingDescription: 'Compara el precio de Bitcoin después de cada halving.',
     supplyDescription: 'Descubre cómo la oferta de dinero fiat aumenta cada año y la de bitcoin no.',
   },
 

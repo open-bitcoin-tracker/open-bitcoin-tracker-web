@@ -23,7 +23,7 @@ Builds do not perform a full TypeScript check. After UI changes, rebuild; after 
 
 ## Structure and data
 
-- Routes: `/`, `/price-tracker/`, `/video-mode/`, `/android-app/`, `/a-bit-of-earth/`, `/global-wealth/`, `/bitcoin-and-the-dollar/` (Money per Person, hidden from navigation), `/about/`, `/android-app/about/`, `/privacy/`; each also under a locale prefix.
+- Routes: `/`, `/price-tracker/`, `/halving-cycles/`, `/video-mode/`, `/android-app/`, `/a-bit-of-earth/`, `/global-wealth/`, `/bitcoin-and-the-dollar/` (Money per Person, hidden from navigation), `/about/`, `/android-app/about/`, `/privacy/`; each also under a locale prefix.
 - Pages: `src/pages/`, `src/components/pages/`; shared UI: `src/components/ui/`, `src/layouts/`, `src/styles/`; browser logic: `src/lib/`, `src/scripts/`; Earth/supply/wealth: `src/features/`; assets: `public/`.
 - Prices: Kraken (live) and bundled Coin Metrics history. FX: ECB rates through Frankfurter. Maps: MapLibre and OpenFreeMap. Place search runs locally; the tile provider receives IP addresses and viewed map areas.
 - Preferences such as fiat currency are stored in the browser and shared across pages, locales, and open tabs. Price on Video setups can be shared as a versioned URL fragment, which takes priority over saved preferences without overwriting them.
@@ -41,7 +41,7 @@ Review population annually or after UN WPP revisions: World / Medium / both sexe
 
 **Earth:** Review capital names and coordinates together in `src/features/earth/lib/capitals.json`. Regenerate cities with `python3 scripts/import-earth-cities.py <geojson>` using the exact download in [cities-source.json](src/features/earth/lib/cities-source.json). New releases require review of the importer's revision, checksum, names, country codes, coordinates, and date. Run Earth tests/types, `npm test`, and build.
 
-**Languages:** Keep `src/i18n/` dictionaries consistent. New languages need `languages.ts`, their dictionary and `ui.ts` registration, plus `tracker.ts`, `ranges.ts`, `chart-settings.ts`, `live-price.ts`, `video.ts`, `earth.ts`, and `wealth.ts`. Routing, sitemap, alternates, switching, and redirects share locale metadata. English uses root URLs; other languages use their `loc` prefix (Portuguese: `/pt/`, code `pt-BR`). Supply remains English. Run `npm run check`, build, and review generated routes.
+**Languages:** Keep `src/i18n/` dictionaries consistent. New languages need `languages.ts`, their dictionary and `ui.ts` registration, plus `tracker.ts`, `ranges.ts`, `chart-settings.ts`, `live-price.ts`, `video.ts`, `earth.ts`, `wealth.ts`, and `halving.ts`. Routing, sitemap, alternates, switching, and redirects share locale metadata. English uses root URLs; other languages use their `loc` prefix (Portuguese: `/pt/`, code `pt-BR`). Supply remains English. Run `npm run check`, build, and review generated routes.
 
 **Videos and images:** Curated videos live in `src/lib/video-suggestions.ts`, along with `defaultVideoId`, the video first-time visitors see on Price on Video; verify IDs, titles, live/silent status, and translated section labels in `src/i18n/video.ts`. Preview backgrounds and source links live in `src/lib/video-preview-backgrounds.ts`; use silent H.264 MP4s and matching WebP posters. Recapture Earth previews in both themes after appearance changes. Run `npm run generate:social` after social/icon changes, review output, bump the image URL version in `src/layouts/Layout.astro`, and rebuild.
 

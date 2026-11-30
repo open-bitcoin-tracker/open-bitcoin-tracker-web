@@ -5,14 +5,13 @@ import { resolveLang } from '../i18n/utils';
 import { ASSET_IDS, layoutAssets, tileClipPath, totalValue } from '../features/wealth/model';
 import { staticWealth } from '../features/wealth/static';
 
-// A static miniature of the Global Wealth treemap, drawn from the bundled snapshot. It has a
-// regular and a wide layout so Bitcoin stays square when the homepage card spans the full row.
+// A static miniature of the Global Wealth treemap, drawn from the bundled snapshot.
 // Gold, silver and Bitcoin are enlarged beyond their true share so every area can carry its label.
 const { assetNames } = wealth[resolveLang(Astro.currentLocale)];
 const { base } = staticWealth();
 const total = totalValue(base);
 const values = { ...base, gold: Math.max(base.gold, total * .07), silver: Math.max(base.silver, total * .012), bitcoin: Math.max(base.bitcoin, total * .005) };
-const layouts = [{ name: 'regular', width: 160, height: 110 }, { name: 'wide', width: 400, height: 110 }].map((size) => ({ ...size, ...layoutAssets(values, size.width, size.height) }));
+const layouts = [{ name: 'regular', width: 160, height: 110 }].map((size) => ({ ...size, ...layoutAssets(values, size.width, size.height) }));
 const percent = (value: number, of: number) => `${(value / of * 100).toFixed(3)}%`;
 // Tiles overlap their neighbours by 1px so the dark background never shows through at fractional seams.
 ---
@@ -32,11 +31,6 @@ const percent = (value: number, of: number) => `${(value / of * 100).toFixed(3)}
 
 <style>
   .wealth-preview { position: absolute; inset: 0; background: var(--tile-seam); }
-  .wealth-preview--wide { display: none; }
-  @media (min-width: 701px) and (max-width: 1000px) {
-    .wealth-preview--regular { display: none; }
-    .wealth-preview--wide { display: block; }
-  }
   .preview-tile { position: absolute; display: flex; align-items: center; justify-content: center; background: var(--tile-color); color: var(--tile-ink); font-size: .75rem; font-weight: 600; }
   .preview-tile[data-tile='realEstate'] { --tile-color: var(--tile-realEstate); }
   .preview-tile[data-tile='bonds'] { --tile-color: var(--tile-bonds); }

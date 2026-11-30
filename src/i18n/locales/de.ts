@@ -34,6 +34,7 @@ export const de: Dict = {
     priceDescription: 'Bitcoin-Livekurs und Kurshistorie seit 2010.',
     earthDescription: 'Entdecke Bitcoin als Anteil an der Landfläche der Erde.',
     wealthDescription: 'Vergleiche die Marktkapitalisierung von Bitcoin mit anderen Anlagen.',
+    halvingDescription: 'Vergleiche den Bitcoin-Kurs nach jedem Halving.',
     supplyDescription: 'Sieh, wie die Fiat-Geldmenge jedes Jahr steigt und die von Bitcoin nicht.',
   },
 

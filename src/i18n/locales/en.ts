@@ -41,6 +41,7 @@ export const en = {
     priceDescription: 'Live Bitcoin price and history since 2010.',
     earthDescription: 'Explore Bitcoin as a share of Earth’s land.',
     wealthDescription: 'Compare Bitcoin’s market cap to other assets.',
+    halvingDescription: 'Compare Bitcoin’s price after each halving.',
     supplyDescription: "See how fiat money supply increases every year and bitcoin doesn't.",
   },
 

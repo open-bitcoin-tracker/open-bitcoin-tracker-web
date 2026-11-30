@@ -1,0 +1,9 @@
+---
+import HalvingPage from '../../components/pages/HalvingPage.astro';
+import { getLocalizedStaticPaths } from '../../i18n/languages';
+
+export function getStaticPaths() {
+  return getLocalizedStaticPaths();
+}
+---
+<HalvingPage />

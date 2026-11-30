@@ -34,6 +34,7 @@ export const vi: Dict = {
     priceDescription: 'Giá Bitcoin trực tiếp và lịch sử giá từ năm 2010.',
     earthDescription: 'Khám phá Bitcoin như một phần diện tích đất liền trên Trái Đất.',
     wealthDescription: 'So sánh vốn hóa thị trường của Bitcoin với các tài sản khác.',
+    halvingDescription: 'So sánh giá Bitcoin sau mỗi lần halving.',
     supplyDescription: 'Xem cung tiền pháp định tăng mỗi năm, còn cung bitcoin thì không.',
   },
 
