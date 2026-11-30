@@ -1,12 +1,11 @@
 ---
-import CurrencyOptions from './ui/CurrencyOptions.astro';
+import CurrencyPicker from './ui/CurrencyPicker.astro';
 import bundledHistory from '../../public/data/btc-history.csv?raw';
 import { parseHistory, chartPaths } from '../lib/bitcoin-chart';
 import { resolveLang } from '../i18n/utils';
 import { tracker } from '../i18n/tracker';
 import { ranges } from '../i18n/ranges';
 import { rangeSlots } from '../lib/bitcoin-range';
-import { currencies } from '../lib/bitcoin-currency';
 import { chartSettings } from '../i18n/chart-settings';
 import RefreshIntervalPicker from './ui/RefreshIntervalPicker.astro';
 import RefreshIntervalOptions from './ui/RefreshIntervalOptions.astro';
@@ -23,20 +22,10 @@ const lastDate = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short'
 <section class="bitcoin-tracker" data-bitcoin-tracker data-copy={JSON.stringify(t)} data-range-copy={JSON.stringify(r)} data-settings-copy={JSON.stringify(settings)} data-history-start={history[0].time} data-locale={lang} aria-label={t.price}>
   <div class="price-header">
     <div>
-      <div class="price-currency-picker" data-price-currency-picker>
-        <button type="button" class="price-currency-trigger" data-currency-trigger aria-haspopup="listbox" aria-expanded="false" aria-controls="price-currency-options" disabled>
-          <span class="sr-only">{settings.currency}: </span>
-          <span class="current-price" data-price aria-label={t.unavailable}>—</span>
-          <span class="price-roll" data-price-roll aria-hidden="true"></span>
-          <span class="price-currency-code">
-            <span data-currency-value>USD</span>
-            <svg class="price-currency-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          </span>
-        </button>
-        <CurrencyOptions id="price-currency-options" locale={lang} class="price-currency-menu chart-menu-panel" label={settings.currency} />
-        <label class="sr-only" for="chart-currency">{settings.currency}</label>
-        <select id="chart-currency" data-currency hidden disabled>{currencies.map(code => <option value={code}>{code}</option>)}</select>
-      </div>
+      <CurrencyPicker id="price-currency" class="price-currency-picker" data-price-currency-picker label={settings.currency} locale={lang} menuClass="price-currency-menu chart-menu-panel" chevronSize={14}>
+        <span class="current-price" data-price aria-label={t.unavailable}>—</span>
+        <span class="price-roll" data-price-roll aria-hidden="true"></span>
+      </CurrencyPicker>
       <p class="price-change" data-price-change></p>
       <p class="currency-status" data-currency-status role="status" hidden></p>
     </div>
@@ -256,26 +245,26 @@ const lastDate = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short'
   .price-header > div { flex: 1; min-width: 0; container-type: inline-size; }
   .price-header:has([data-currency-open]) { z-index: 3; }
   .price-currency-picker { position: relative; width: fit-content; max-width: 100%; }
-  .price-currency-trigger { position: relative; display: inline-flex; align-items: center; max-width: 100%; padding: 0; border-radius: .25rem; color: inherit; cursor: pointer; }
-  .price-currency-trigger:disabled { cursor: default; }
+  .price-currency-picker :global(.currency-trigger) { position: relative; display: inline-flex; align-items: center; max-width: 100%; padding: 0; border-radius: .25rem; color: inherit; cursor: pointer; }
+  .price-currency-picker :global(.currency-trigger:disabled) { cursor: default; }
   /* A quiet currency code and chevron beside the price: it names currencies that share a symbol and shows the price opens a menu. */
-  .price-currency-trigger { --price-code-room: 4.5rem; --price-size: min(var(--live-price-font-size), calc((100cqw - var(--price-code-room)) * 1.7 / var(--price-chars, 1))); align-items: flex-start; gap: .5rem; }
-  .price-currency-code { display: inline-flex; align-items: center; gap: .125rem; margin-top: calc(var(--price-size) * .24); color: var(--color-ink-muted); font-size: clamp(1rem, 1.6vw, 1.25rem); font-weight: 600; letter-spacing: .02em; line-height: 1; white-space: nowrap; transition: color 150ms ease-out; }
-  .price-currency-chevron { transition: transform 150ms ease-out; }
-  .price-currency-trigger[data-code-in-price="true"] { --price-code-room: 2rem; }
+  .price-currency-picker :global(.currency-trigger) { --price-code-room: 4.5rem; --price-size: min(var(--live-price-font-size), calc((100cqw - var(--price-code-room)) * 1.7 / var(--price-chars, 1))); align-items: flex-start; gap: .5rem; }
+  .price-currency-picker :global(.currency-code) { gap: .125rem; margin-top: calc(var(--price-size) * .24); color: var(--color-ink-muted); font-size: clamp(1rem, 1.6vw, 1.25rem); font-weight: 600; letter-spacing: .02em; line-height: 1; white-space: nowrap; transition: color 150ms ease-out; }
+  .price-currency-picker :global(.currency-chevron) { transition: transform 150ms ease-out; }
+  .price-currency-picker :global(.currency-trigger[data-code-in-price="true"]) { --price-code-room: 2rem; }
   /* Visually hidden but still announced, so screen readers keep the selected currency. */
-  .price-currency-trigger[data-code-in-price="true"] [data-currency-value] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .price-currency-trigger:not(:disabled):hover .price-currency-code,
-  .price-currency-trigger:focus-visible .price-currency-code,
-  .price-currency-trigger[aria-expanded="true"] .price-currency-code { color: var(--color-ink); }
-  .price-currency-trigger:not(:disabled):hover .price-currency-chevron { transform: translateY(2px); }
-  .price-currency-trigger[aria-expanded="true"] .price-currency-chevron { transform: rotate(180deg); }
+  .price-currency-picker :global(.currency-trigger[data-code-in-price="true"] .currency-value) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .price-currency-picker :global(.currency-trigger:not(:disabled):hover .currency-code),
+  .price-currency-picker :global(.currency-trigger:focus-visible .currency-code),
+  .price-currency-picker :global(.currency-trigger[aria-expanded="true"] .currency-code) { color: var(--color-ink); }
+  .price-currency-picker :global(.currency-trigger:not(:disabled):hover .currency-chevron) { transform: translateY(2px); }
+  .price-currency-picker :global(.currency-trigger[aria-expanded="true"] .currency-chevron) { transform: rotate(180deg); }
   /* The script places the menu under its chevron; these are the starting values before it measures. */
   :global(.price-currency-menu) { top: calc(100% + .5rem); bottom: auto; left: 0; right: auto; max-height: min(30rem, calc(100dvh - var(--live-price-top) - var(--live-price-font-size) - 5rem)); }
   /* Rolling digits overlay the real price text exactly; the text keeps layout and accessibility. */
   .price-roll { position: absolute; top: 0; left: 0; display: none; font-size: var(--price-size); font-weight: 700; line-height: 1.1; letter-spacing: -.06em; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
-  .price-currency-trigger[data-price-rolling] .price-roll { display: block; }
-  .price-currency-trigger[data-price-rolling] .current-price { color: transparent; }
+  .price-currency-picker :global(.currency-trigger[data-price-rolling]) .price-roll { display: block; }
+  .price-currency-picker :global(.currency-trigger[data-price-rolling]) .current-price { color: transparent; }
   .current-price { font-size: var(--price-size); font-weight: 700; line-height: 1.1; letter-spacing: -.06em; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .price-change { min-height: 1.5em; margin-top: .375rem; color: var(--color-ink-muted); font-size: clamp(.9375rem, 1.5vw, 1.125rem); font-variant-numeric: tabular-nums; }
   .price-history { position: relative; z-index: 0; display: flex; flex-direction: column; flex: 1; min-height: 0; margin: .25rem 0 0; padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
@@ -396,13 +385,14 @@ const lastDate = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short'
   }
   .chart-controls button:focus-visible { outline-offset: 0; }
   /* Price-only view: the live price alone, centred and as large as fits with generous margins. */
-  .bitcoin-tracker[data-price-only] :is(.price-history, .chart-controls, .history-status, .chart-loading, .price-change, .currency-status, .price-currency-code) { display: none; }
+  .bitcoin-tracker[data-price-only] :is(.price-history, .chart-controls, .history-status, .chart-loading, .price-change, .currency-status) { display: none; }
+  .bitcoin-tracker[data-price-only] .price-currency-picker :global(.currency-code) { display: none; }
   /* Sized from the viewport itself so a reserved scrollbar gutter cannot pull the price off centre. */
   .bitcoin-tracker[data-price-only] .price-header { position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh; z-index: 2; display: flex; flex-direction: column; justify-content: center; padding: max(2rem, env(safe-area-inset-top, 0px)) max(2rem, env(safe-area-inset-right, 0px)) max(2rem, env(safe-area-inset-bottom, 0px)) max(2rem, env(safe-area-inset-left, 0px)); }
   .bitcoin-tracker[data-price-only] .price-header > div { flex: none; width: 100%; animation: price-only-enter 320ms var(--ease-out); }
   .bitcoin-tracker[data-price-only] .price-currency-picker { margin-inline: auto; }
   /* About three quarters of the screen's width, capped by its height on wide, short screens. */
-  .bitcoin-tracker[data-price-only] .price-currency-trigger { --price-size: min(calc(136vw / var(--price-chars, 1)), 46vh); pointer-events: none; }
+  .bitcoin-tracker[data-price-only] .price-currency-picker :global(.currency-trigger) { --price-size: min(calc(136vw / var(--price-chars, 1)), 46vh); pointer-events: none; }
   .price-only-exit { position: fixed; z-index: 3; top: max(1rem, env(safe-area-inset-top, 0px)); right: max(var(--tracker-gutter, 1rem), env(safe-area-inset-right, 0px)); display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--radius-pill); color: var(--color-ink-muted); background: rgb(var(--color-ink-rgb) / .055); cursor: pointer; transition: opacity 250ms ease, background-color 150ms ease, color 150ms ease; }
   .price-only-exit:hover { color: var(--color-ink); background: var(--hover-tint); }
   .price-only-exit[hidden] { display: none; }
@@ -411,7 +401,7 @@ const lastDate = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short'
      the price runs along the long edge and reads upright once the device is turned. */
   @media (orientation: portrait) {
     .bitcoin-tracker[data-price-only] .price-header { top: 50dvh; left: 50vw; width: 100dvh; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
-    .bitcoin-tracker[data-price-only] .price-currency-trigger { --price-size: min(calc(136dvh / var(--price-chars, 1)), 46vw); }
+    .bitcoin-tracker[data-price-only] .price-currency-picker :global(.currency-trigger) { --price-size: min(calc(136dvh / var(--price-chars, 1)), 46vw); }
     /* The physical bottom-right corner becomes the top-right once the device is turned. */
     .price-only-exit { top: auto; bottom: max(1rem, env(safe-area-inset-bottom, 0px)); }
   }
@@ -421,7 +411,7 @@ const lastDate = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short'
     .price-only-exit { transition: none; }
     .range-pill, .range-select, .chart-menu-action, .chart-scale-choice span, .chart-switch-track, .chart-switch-track::after { transition: none; }
     .range-step, .range-step svg, .range-step::before { transition: none !important; }
-    .price-currency-code, .price-currency-chevron { transition: none; }
+    .price-currency-picker :global(.currency-code), .price-currency-picker :global(.currency-chevron) { transition: none; }
     .chart-extremes { transition: none; }
     .range-step:hover svg { transform: none; }
     .range-step:active svg { transform: scale(.8); }

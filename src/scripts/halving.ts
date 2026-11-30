@@ -1,8 +1,8 @@
 import { DAY_MS, mergeHistory, parseHistory, type HistoryPoint } from '../lib/bitcoin-chart';
 import { parseCandles } from '../lib/bitcoin-range';
 import { cycleAge, cycleChart, cycleChartMarkup, cycleDate, cyclePointAt, formatCompactMoney, formatMultiple, projectionRange, PROJECTION_MODES, xFraction, yFraction, HALVINGS, PLOT_SIZE, type CycleChart, type DayAxis, type ProjectionMode } from '../lib/halving-cycles';
-import { CurrencyRates, isCurrency, type Currency } from '../lib/bitcoin-currency';
-import { readDisplayPreferences, saveDisplayPreferences, subscribeCurrencyPreference } from '../lib/bitcoin-display-preferences';
+import { CurrencyRates, type Currency } from '../lib/bitcoin-currency';
+import { bindCurrencySelect, readDisplayPreferences } from '../lib/bitcoin-display-preferences';
 import { createCurrencyPicker, createOptionPicker } from '../lib/currency-picker';
 import { createGuideDrawer } from '../lib/guide-drawer';
 import { formatDate, interpolate } from '../features/supply/model';
@@ -156,22 +156,11 @@ export function initHalvingChart(root: HTMLElement) {
   // The picker and the shared setting stay in step: a choice here saves the setting, and a change elsewhere moves the picker.
   const currencySelect = root.querySelector<HTMLSelectElement>('[data-currency]')!;
   const currencyPicker = root.querySelector<HTMLElement>('[data-currency-picker]')!;
-  currencySelect.value = currency;
-  currencySelect.disabled = false;
-  const picker = createCurrencyPicker(currencyPicker, currencySelect, { wrapper: currencyPicker });
-  function applyCurrency(next: Currency) {
-    if (next === currency) return;
+  bindCurrencySelect(currencySelect, (next) => {
     currency = next;
-    currencySelect.value = next;
-    picker.sync();
     void refreshRates();
-  }
-  currencySelect.addEventListener('change', () => {
-    if (!isCurrency(currencySelect.value) || currencySelect.value === currency) return;
-    applyCurrency(currencySelect.value);
-    saveDisplayPreferences({ ...readDisplayPreferences(), currency });
-  });
-  subscribeCurrencyPreference(applyCurrency);
+  }, currency);
+  createCurrencyPicker(currencyPicker, currencySelect, { wrapper: currencyPicker });
 
   function render(next: CycleChart) {
     chart = next;

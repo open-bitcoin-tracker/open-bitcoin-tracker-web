@@ -1,5 +1,5 @@
-import { CurrencyRates, isCurrency, type Currency } from './bitcoin-currency';
-import { readDisplayPreferences, saveDisplayPreferences, subscribeCurrencyPreference } from './bitcoin-display-preferences';
+import { CurrencyRates, type Currency } from './bitcoin-currency';
+import { bindCurrencySelect, readDisplayPreferences } from './bitcoin-display-preferences';
 import { subscribeBitcoinPrice, type PriceFeedState } from './bitcoin-live-price';
 import type { HistoryPoint } from './bitcoin-chart';
 import type { LivePriceCopy } from '../i18n/live-price';
@@ -75,26 +75,12 @@ export function createLivePriceDisplay(root: HTMLElement, { copy: t, locale, onP
     paintPrice();
   }
 
-  currencySelect.value = currency;
-  currencySelect.disabled = false;
-  const applyCurrency = (next: Currency) => {
+  const stopCurrency = bindCurrencySelect(currencySelect, (next) => {
     currency = next;
-    currencySelect.value = next;
     money = formatMoney();
     paintPrice();
     void refreshRates();
-  };
-  const onCurrencyChange = () => {
-    if (!isCurrency(currencySelect.value) || currencySelect.value === currency) return;
-    applyCurrency(currencySelect.value);
-    saveDisplayPreferences({ ...readDisplayPreferences(), currency });
-  };
-  currencySelect.addEventListener('change', onCurrencyChange);
-  const stopCurrency = subscribeCurrencyPreference(next => {
-    if (next === currency) return;
-    applyCurrency(next);
-    currencySelect.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+  }, currency);
   const stopPrice = subscribeBitcoinPrice({
     onPrice(point) { livePoint = point; paintPrice(); },
     onState(value) { state = value; paintPrice(); },
@@ -125,7 +111,6 @@ export function createLivePriceDisplay(root: HTMLElement, { copy: t, locale, onP
       stopCurrency();
       stopPrice();
       if (rateRefresh !== undefined) clearInterval(rateRefresh);
-      currencySelect.removeEventListener('change', onCurrencyChange);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('online', onOnline);
     },

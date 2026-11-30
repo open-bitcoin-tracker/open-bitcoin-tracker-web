@@ -1,0 +1,39 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { currencies } from '../../lib/bitcoin-currency';
+import CurrencyOptions from './CurrencyOptions.astro';
+
+interface Props extends HTMLAttributes<'div'> {
+  /** The select's id; the menu is `${id}-options`. */
+  id: string;
+  /** Names the trigger, the menu and the select. */
+  label: string;
+  locale?: string;
+  variant?: 'detailed' | 'compact';
+  menuClass?: string;
+  chevronSize?: number;
+  /** The trigger shows the label, so screen readers don't hear it twice. */
+  labelVisible?: boolean;
+}
+const { id, label, locale, variant, menuClass, chevronSize = 16, labelVisible = false, class: className, ...attributes } = Astro.props;
+---
+
+<!-- The shared currency menu; each page styles the trigger, and createCurrencyPicker and bindCurrencySelect drive it. -->
+<!-- Anything in the slot goes inside the trigger before the code, so a price can open the menu. -->
+<div {...attributes} class:list={['currency-picker', className]} data-currency-picker>
+  <button type="button" class="currency-trigger" data-currency-trigger aria-haspopup="listbox" aria-expanded="false" aria-controls={`${id}-options`} disabled>
+    {labelVisible ? <span class="currency-label">{label}</span> : <span class="sr-only">{label}: </span>}
+    <slot />
+    <span class="currency-code">
+      <span class="currency-value" data-currency-value>USD</span>
+      <svg class="currency-chevron" width={chevronSize} height={chevronSize} viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </span>
+  </button>
+  <CurrencyOptions id={`${id}-options`} variant={variant} locale={locale} class={menuClass} label={label} />
+  <select id={id} data-currency hidden disabled aria-label={label}>{currencies.map((code) => <option value={code}>{code}</option>)}</select>
+</div>
+
+<style>
+  .currency-code { display: inline-flex; align-items: center; }
+  .currency-chevron { flex: none; }
+</style>

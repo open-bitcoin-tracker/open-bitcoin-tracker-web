@@ -3,8 +3,8 @@ import { subscribeBitcoinPricePoll } from '../lib/bitcoin-price-poll';
 import { formatDate, interpolate } from '../features/supply/model';
 import { ASSET_IDS, baseValues, tileClipPath, capFromPosition, circulatingSupply, estimateHeight, formatChange, formatCompactMoney, formatMoney, positionFromCap, priceMilestones, redistribute, SLIDER_STEPS, snapCap, layoutAssets, totalValue, type AssetValues, type Notch, type Rect, type WealthSnapshot } from '../features/wealth/model';
 import type { WealthCopy } from '../i18n/wealth';
-import { CurrencyRates, isCurrency, type Currency } from '../lib/bitcoin-currency';
-import { readDisplayPreferences, saveDisplayPreferences, subscribeCurrencyPreference } from '../lib/bitcoin-display-preferences';
+import { CurrencyRates, type Currency } from '../lib/bitcoin-currency';
+import { bindCurrencySelect, readDisplayPreferences } from '../lib/bitcoin-display-preferences';
 import { createCurrencyPicker } from '../lib/currency-picker';
 
 type Copy = WealthCopy & { locale: string };
@@ -373,23 +373,12 @@ if (root && json) {
   // The price opens the shared currency menu; a choice here also applies on the price page, and back.
   const currencySelect = root.querySelector<HTMLSelectElement>('[data-currency]')!;
   const currencyPicker = root.querySelector<HTMLElement>('[data-currency-picker]')!;
-  function applyCurrency(next: Currency) {
-    if (next === currency) return;
+  bindCurrencySelect(currencySelect, (next) => {
     currency = next;
-    currencySelect.value = next;
-    currencySelect.dispatchEvent(new Event('change'));
     render();
     void refreshRates();
-  }
-  currencySelect.value = currency;
-  currencySelect.disabled = false;
+  }, currency);
   createCurrencyPicker(currencyPicker, currencySelect, { wrapper: currencyPicker });
-  currencySelect.addEventListener('change', () => {
-    if (!isCurrency(currencySelect.value) || currencySelect.value === currency) return;
-    applyCurrency(currencySelect.value);
-    saveDisplayPreferences({ ...readDisplayPreferences(), currency });
-  });
-  subscribeCurrencyPreference(applyCurrency);
   void refreshRates();
 
   new ResizeObserver(() => render()).observe(treemap);

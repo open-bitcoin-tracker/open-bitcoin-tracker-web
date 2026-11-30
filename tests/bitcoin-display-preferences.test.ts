@@ -202,3 +202,42 @@ test('a price with a rolling layer rolls live ticks in their direction and snaps
   assert.equal(last().animate, false, 'reduced motion snaps');
   live.destroy();
 });
+
+test('a bound currency select saves its choice, follows choices made elsewhere and cleans up', () => {
+  const h = page(new Map([[key, '{"currency":"EUR","scale":"linear","highLow":true}']]));
+  const select = Object.assign(new EventTarget(), { value: '', disabled: true });
+  const applied: string[] = [];
+  const changeEvents: string[] = [];
+  select.addEventListener('change', () => changeEvents.push(select.value));
+  const stop = h.preferences.bindCurrencySelect(select, (code: string) => applied.push(code));
+  assert.equal(select.value, 'EUR');
+  assert.equal(select.disabled, false);
+
+  // A choice in the select is applied once and saved without losing the other settings.
+  select.value = 'GBP';
+  select.dispatchEvent(new Event('change'));
+  assert.deepEqual(applied, ['GBP']);
+  assert.deepEqual(JSON.parse(h.storage.get(key)!), { currency: 'GBP', scale: 'linear', highLow: true });
+
+  // A choice made elsewhere moves the select and tells its listeners, without saving again.
+  const writes = h.writes();
+  h.preferences.saveDisplayPreferences({ ...h.preferences.readDisplayPreferences(), currency: 'JPY' });
+  assert.equal(select.value, 'JPY');
+  assert.deepEqual(applied, ['GBP', 'JPY']);
+  assert.deepEqual(changeEvents, ['GBP', 'JPY']);
+  assert.equal(h.writes(), writes + 1);
+
+  // Invalid values and the currency already shown change nothing.
+  select.value = 'XYZ';
+  select.dispatchEvent(new Event('change'));
+  select.value = 'JPY';
+  select.dispatchEvent(new Event('change'));
+  assert.deepEqual(applied, ['GBP', 'JPY']);
+
+  stop();
+  select.value = 'USD';
+  select.dispatchEvent(new Event('change'));
+  h.preferences.saveDisplayPreferences({ currency: 'CHF', scale: 'linear' });
+  assert.deepEqual(applied, ['GBP', 'JPY']);
+  assert.equal(h.preferences.readDisplayPreferences().currency, 'CHF');
+});

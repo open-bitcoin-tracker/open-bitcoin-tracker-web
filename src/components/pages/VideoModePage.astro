@@ -1,13 +1,12 @@
 ---
 import IconButton from '../ui/IconButton.astro';
 import VideoCard from '../ui/VideoCard.astro';
-import CurrencyOptions from '../ui/CurrencyOptions.astro';
+import CurrencyPicker from '../ui/CurrencyPicker.astro';
 import Layout from '../../layouts/Layout.astro';
 import Nav from '../Nav.astro';
 import { resolveLang, htmlLang } from '../../i18n/utils';
 import { livePrice } from '../../i18n/live-price';
 import { video } from '../../i18n/video';
-import { currencies } from '../../lib/bitcoin-currency';
 import { videoSections } from '../../lib/video-suggestions';
 
 const lang = resolveLang(Astro.currentLocale);
@@ -91,16 +90,7 @@ const locale = htmlLang(Astro.currentLocale);
               </div>
             </div>
             <hr class="video-settings-divider" />
-            <label class="sr-only" for="video-currency">{t.currency}</label>
-            <div class="video-currency" data-currency-picker>
-              <select id="video-currency" data-currency hidden disabled>{currencies.map(code => <option value={code}>{code}</option>)}</select>
-              <button type="button" class="video-currency-trigger video-settings-option" data-currency-trigger aria-haspopup="listbox" aria-expanded="false" aria-controls="video-currency-options" disabled>
-                <span>{t.currency}</span>
-                <span data-currency-value>USD</span>
-                <svg class="video-currency-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-              </button>
-              <CurrencyOptions id="video-currency-options" variant="compact" label={t.currency} />
-            </div>
+            <CurrencyPicker id="video-currency" class="video-currency" label={t.currency} variant="compact" chevronSize={14} labelVisible />
             <div class="video-settings-resets">
               <hr class="video-settings-divider" />
               <button type="button" class="video-settings-reset" data-reset-price hidden disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2.6 8.4M3 4v6h6" /></svg><span>{t.resetPrice}</span></button>
@@ -260,7 +250,6 @@ const locale = htmlLang(Astro.currentLocale);
   .video-settings-trigger:hover { background: rgb(50 50 50 / .85); }
   .video-settings-panel { width: min(260px, calc(100vw - 2rem)); max-height: calc(100svh - 2rem); overflow-y: auto; padding: 1rem; border: 0; border-radius: var(--radius-control); font-size: .8rem; }
   .video-page[data-price-style-open] .video-currency,
-  .video-page[data-price-style-open] label[for="video-currency"],
   .video-page[data-currency-open] [data-price-style-trigger],
   .video-page:is([data-price-style-open], [data-currency-open]) .video-settings-divider,
   .video-page:is([data-price-style-open], [data-currency-open]) .video-settings-resets { display: none; }
@@ -270,8 +259,8 @@ const locale = htmlLang(Astro.currentLocale);
   .video-settings-reset svg { flex-shrink: 0; }
   .video-settings-reset:hover:enabled { background: #ffffff14; color: #fff; }
   .video-style-panel { padding: .75rem .25rem; }
-  .video-settings-option { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; min-height: 2.75rem; padding: .65rem .75rem; border: 0; border-radius: 8px; background: transparent; color: #fff; text-align: left; font-size: .9rem; font-weight: 600; }
-  .video-settings-option:hover, .video-settings-option[aria-expanded="true"] { background: #ffffff14; }
+  .video-settings-option, .video-currency :global(.currency-trigger) { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; min-height: 2.75rem; padding: .65rem .75rem; border: 0; border-radius: 8px; background: transparent; color: #fff; text-align: left; font-size: .9rem; font-weight: 600; }
+  .video-settings-option:hover, .video-settings-option[aria-expanded="true"], .video-currency :global(.currency-trigger:hover), .video-currency :global(.currency-trigger[aria-expanded="true"]) { background: #ffffff14; }
   .video-style-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
   .video-style-row label { color: #ddd; }
   .video-custom-colour { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem .65rem; border-radius: 8px; background: #ffffff10; color: #fff; cursor: pointer; }
@@ -293,9 +282,11 @@ const locale = htmlLang(Astro.currentLocale);
   .video-stroke-options { display: grid; gap: .65rem; margin-top: .65rem; }
   .video-stroke-width { appearance: auto; width: 5rem; height: 2rem; padding: 0; accent-color: var(--color-media-accent); cursor: pointer; }
   .video-stroke-options output { min-width: 2.5rem; color: #ccc; font-size: .7rem; text-align: right; font-variant-numeric: tabular-nums; }
-  .video-currency-trigger [data-currency-value] { margin-left: auto; color: #bbb; font-size: .8rem; }
-  .video-style-chevron, .video-currency-chevron { flex-shrink: 0; transition: transform .15s ease; }
-  [data-price-style-trigger][aria-expanded="true"] .video-style-chevron, .video-currency-trigger[aria-expanded="true"] .video-currency-chevron { transform: rotate(180deg); }
+  .video-currency :global(.currency-code) { gap: .5rem; margin-left: auto; }
+  .video-currency :global(.currency-value) { color: #bbb; font-size: .8rem; }
+  .video-currency :global(.currency-chevron path) { stroke-width: 1.33; }
+  .video-style-chevron, .video-currency :global(.currency-chevron) { flex-shrink: 0; transition: transform .15s ease; }
+  [data-price-style-trigger][aria-expanded="true"] .video-style-chevron, .video-currency :global(.currency-trigger[aria-expanded="true"] .currency-chevron) { transform: rotate(180deg); }
   .video-price-stage { position: absolute; inset: 0; width: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 5.5rem 1.5rem 6.5rem; pointer-events: none; }
   .video-alignment-grid { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
   .video-alignment-grid::before, .video-alignment-grid::after { content: ''; position: absolute; background: rgb(255 255 255 / .25); box-shadow: 0 0 2px #0008; }
@@ -466,6 +457,6 @@ const locale = htmlLang(Astro.currentLocale);
     .video-picker, .video-picker::backdrop { transition: none; }
     .video-playback:not([hidden]) { animation: none; }
     .video-price-style { transition: none; }
-    .video-change, .video-setup-link, .video-setup-link-status, .video-dock, .video-style-chevron, .video-currency-chevron, .video-volume-reveal, .video-price-editing, .video-page :global(.site-nav) { transition: none; }
+    .video-change, .video-setup-link, .video-setup-link-status, .video-dock, .video-style-chevron, .video-currency :global(.currency-chevron), .video-volume-reveal, .video-price-editing, .video-page :global(.site-nav) { transition: none; }
   }
 </style>

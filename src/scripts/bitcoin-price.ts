@@ -6,8 +6,8 @@ import type { RangeCopy } from '../i18n/ranges';
 import { candleWindow, historyForRange, parseCandles, stepRange, type BitcoinRange } from '../lib/bitcoin-range';
 import { createRangePill } from './bitcoin-range-pill';
 import { readRangePreferences, saveRangePreferences } from '../lib/bitcoin-range-preferences';
-import { CurrencyRates, isCurrency, type Currency } from '../lib/bitcoin-currency';
-import { readDisplayPreferences, saveDisplayPreferences, subscribeCurrencyPreference } from '../lib/bitcoin-display-preferences';
+import { CurrencyRates, type Currency } from '../lib/bitcoin-currency';
+import { bindCurrencySelect, readDisplayPreferences, saveDisplayPreferences } from '../lib/bitcoin-display-preferences';
 import type { ChartSettingsCopy } from '../i18n/chart-settings';
 import { subscribeBitcoinPrice, type PriceFeedState } from '../lib/bitcoin-live-price';
 import { createCurrencyPicker } from '../lib/currency-picker';
@@ -413,12 +413,9 @@ function startTracker(root: HTMLElement) {
     updateExtremes();
     scheduleDraw();
   });
-  currencySelect.value = currency;
-  currencySelect.disabled = false;
-  function applyCurrency(next: Currency) {
+  const stopCurrency = bindCurrencySelect(currencySelect, (next) => {
     clearSelection();
     currency = next;
-    currencySelect.value = next;
     money = moneyFormat(next);
     formatPriceChange = createPriceChangeFormatter(locale, currency);
     currencyError = undefined;
@@ -435,12 +432,7 @@ function startTracker(root: HTMLElement) {
     updatePageTitle(true);
     updateCurrencyStatus();
     scheduleDraw();
-  }
-  currencySelect.addEventListener('change', () => {
-    if (!isCurrency(currencySelect.value) || currencySelect.value === currency) return;
-    applyCurrency(currencySelect.value);
-    saveDisplayPreferences({ scale, currency, highLow });
-  });
+  }, currency);
   const priceCurrency = root.querySelector<HTMLElement>('[data-price-currency-picker]')!;
   const priceCurrencyPicker = createCurrencyPicker(priceCurrency, currencySelect, { wrapper: priceCurrency });
   // Open the currency menu from its chevron rather than the far edge of the price.
@@ -449,7 +441,7 @@ function startTracker(root: HTMLElement) {
     if (priceCurrencyMenu.hidden) return;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const picker = priceCurrency.getBoundingClientRect();
-    const code = priceCurrency.querySelector<HTMLElement>('.price-currency-code')!.getBoundingClientRect();
+    const code = priceCurrency.querySelector<HTMLElement>('.currency-code')!.getBoundingClientRect();
     const placement = placePriceCurrencyMenu({
       pickerLeft: picker.left,
       pickerTop: picker.top,
@@ -471,11 +463,6 @@ function startTracker(root: HTMLElement) {
   }
   priceCurrency.addEventListener('currencytoggle', placePriceMenu);
   window.addEventListener('resize', placePriceMenu);
-  const stopCurrency = subscribeCurrencyPreference(next => {
-    if (next === currency) return;
-    applyCurrency(next);
-    currencySelect.dispatchEvent(new Event('change', { bubbles: true }));
-  });
   settingsMenu.addEventListener('keydown', (event) => {
     if (!event.defaultPrevented && event.key === 'Escape' && settingsMenu.open) {
       event.preventDefault();

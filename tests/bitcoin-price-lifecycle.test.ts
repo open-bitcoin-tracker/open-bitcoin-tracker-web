@@ -4,7 +4,7 @@ import { setImmediate } from 'node:timers/promises';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 import ts from 'typescript';
-import { browserModule } from './support/browser-module.ts';
+import { bindCurrencySelectFake, browserModule } from './support/browser-module.ts';
 
 const script = ts.transpileModule(readFileSync(new URL('../src/scripts/bitcoin-price.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -109,6 +109,7 @@ function harness(hidden = false, fullscreenEnabled = false, options: { locale?: 
     readRangePreferences: () => ({ selected: 'all', counts: {} }),
     readDisplayPreferences: () => ({ currency: options.currency ?? 'USD', scale: 'logarithmic' }),
     subscribeCurrencyPreference: () => () => {},
+    bindCurrencySelect: (...args: [any, (currency: string) => void, string]) => bindCurrencySelectFake(modules)(...args),
     createRangePill: () => ({ select() {}, destroy() {} }),
     createCurrencyPicker: () => ({ close() {}, destroy() { pickerDestroyed = true; } }),
     createChartFullscreenControls: () => ({ refresh() {}, reveal() {}, destroy() { fullscreenControlsDestroyed = true; } }),

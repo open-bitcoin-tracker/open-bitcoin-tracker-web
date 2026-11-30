@@ -8,8 +8,7 @@ import { interpolate } from '../../features/supply/model';
 import { resolveLang } from '../../i18n/utils';
 import { halving } from '../../i18n/halving';
 import { chartSettings } from '../../i18n/chart-settings';
-import { currencies } from '../../lib/bitcoin-currency';
-import CurrencyOptions from '../ui/CurrencyOptions.astro';
+import CurrencyPicker from '../ui/CurrencyPicker.astro';
 import CheckIcon from '../ui/CheckIcon.astro';
 import '../../styles/guide-drawer.css';
 
@@ -47,15 +46,7 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
         ))}
       </div>
       <!-- The shared currency setting: a choice here also applies on the price page and Global Wealth, and back. -->
-      <div class="halving-currency" data-currency-picker>
-        <button type="button" class="halving-currency-trigger" data-currency-trigger aria-haspopup="listbox" aria-expanded="false" aria-controls="halving-currency-options" disabled>
-          <span class="sr-only">{currencyLabel}: </span>
-          <span data-currency-value>USD</span>
-          <svg class="halving-currency-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        </button>
-        <CurrencyOptions id="halving-currency-options" locale={lang} class="halving-currency-menu currency-panel" label={currencyLabel} />
-        <select data-currency hidden disabled aria-label={currencyLabel}>{currencies.map((code) => <option value={code}>{code}</option>)}</select>
-      </div>
+      <CurrencyPicker id="halving-currency" class="halving-currency" label={currencyLabel} locale={lang} menuClass="halving-currency-menu currency-panel" />
     </header>
 
     <figure class="halving-figure">
@@ -168,11 +159,12 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .cycle-chip[aria-pressed="false"] { color: var(--color-ink-muted); background: none; box-shadow: inset 0 0 0 1px var(--color-divider); }
   /* The currency control sits after the toggles in the same pill shape, so the header reads as one row of settings. */
   .halving-currency { position: relative; margin-left: auto; }
-  .halving-currency-trigger { display: inline-flex; align-items: center; gap: .25rem; min-height: var(--control-chip-height); padding: 0 .625rem 0 .875rem; border-radius: var(--radius-pill); background: rgb(var(--color-ink-rgb) / .055); color: var(--color-ink); font-size: .875rem; font-weight: 600; letter-spacing: .02em; cursor: pointer; transition: background-color 150ms ease; }
-  .halving-currency-trigger:disabled { cursor: default; color: var(--color-ink-muted); }
-  .halving-currency-trigger:not(:disabled):hover { background: var(--hover-tint); }
-  .halving-currency-chevron { color: var(--color-ink-muted); transition: rotate 200ms var(--ease-out); }
-  .halving-currency-trigger[aria-expanded='true'] .halving-currency-chevron { rotate: 180deg; }
+  .halving-currency :global(.currency-trigger) { display: inline-flex; align-items: center; gap: .25rem; min-height: var(--control-chip-height); padding: 0 .625rem 0 .875rem; border-radius: var(--radius-pill); background: rgb(var(--color-ink-rgb) / .055); color: var(--color-ink); font-size: .875rem; font-weight: 600; letter-spacing: .02em; cursor: pointer; transition: background-color 150ms ease; }
+  .halving-currency :global(.currency-trigger:disabled) { cursor: default; color: var(--color-ink-muted); }
+  .halving-currency :global(.currency-trigger:not(:disabled):hover) { background: var(--hover-tint); }
+  .halving-currency :global(.currency-code) { gap: .25rem; }
+  .halving-currency :global(.currency-chevron) { color: var(--color-ink-muted); transition: rotate 200ms var(--ease-out); }
+  .halving-currency :global(.currency-trigger[aria-expanded='true'] .currency-chevron) { rotate: 180deg; }
   .halving-currency :global(.halving-currency-menu) { right: 0; }
   .cycle-swatch { width: 14px; height: 3px; border-radius: var(--radius-pill); background: var(--cycle-color); transition: opacity 150ms ease; }
   .cycle-chip[aria-pressed="false"] .cycle-swatch { opacity: .3; }
@@ -300,7 +292,7 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
     .cycle-swatch { width: 10px; }
     /* Phones keep the prices and drop the multiples and falls beside them. */
     .halving-currency { margin-left: 0; }
-    .halving-currency-trigger { padding: 0 .375rem 0 .625rem; }
+    .halving-currency :global(.currency-trigger) { padding: 0 .375rem 0 .625rem; }
     .x-axis :global(.x-label--minor) { display: none; }
     .y-axis { padding-right: .5rem; }
     .y-axis :global(:is(.y-label, .y-sizer)) { font-size: .6875rem; }
@@ -327,7 +319,7 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
     .projection-chevron, .projection-option { transition: none; }
     .projection-menu { animation: none; }
     .halving-page[data-projection-entering] :global(:is(.projection-band, .projection-line, .projection-end)) { animation: none; }
-    .toggle-button, .segmented label span, .halving-currency-trigger, .halving-currency-chevron, .halving-currency :global(.halving-currency-menu) { transition: none; animation: none; }
+    .toggle-button, .segmented label span, .halving-currency :global(.currency-trigger), .halving-currency :global(.currency-chevron), .halving-currency :global(.halving-currency-menu) { transition: none; animation: none; }
     .cycle-chip, .cycle-swatch, .halving-svg :global(.cycle-line) { transition: none; }
   }
 </style>

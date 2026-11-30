@@ -8,8 +8,7 @@ import '../../features/wealth/tiles.css';
 import '../../styles/guide-drawer.css';
 import { formatDate, formatNumber, interpolate } from '../../features/supply/model';
 import { chartSettings } from '../../i18n/chart-settings';
-import { currencies } from '../../lib/bitcoin-currency';
-import CurrencyOptions from '../ui/CurrencyOptions.astro';
+import CurrencyPicker from '../ui/CurrencyPicker.astro';
 import { ASSET_IDS, formatCompactMoney, formatMoney, SLIDER_STEPS, layoutAssets, tileClipPath, type AssetId } from '../../features/wealth/model';
 import { staticWealth } from '../../features/wealth/static';
 
@@ -44,16 +43,9 @@ const sourceFor = (id: AssetId) => id === 'bitcoin' ? snapshot.bitcoin.source : 
       <div class="header-price">
         <div class="price-stat">
           <!-- Like the price page, the price opens the currency menu; a chevron beside it shows that it does, and the code is read to screen readers. -->
-          <div class="wealth-currency" data-currency-picker>
-            <button type="button" class="wealth-currency-trigger" data-currency-trigger aria-haspopup="listbox" aria-expanded="false" aria-controls="wealth-currency-options" disabled>
-              <span class="wealth-sr-only">{currencyLabel}: </span>
-              <output class="cap-value" for="bitcoin-cap" data-price>{usd(snapshot.bitcoin.fallbackPrice)}</output>
-              <span class="wealth-sr-only" data-currency-value>USD</span>
-              <svg class="wealth-currency-chevron" width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </button>
-            <CurrencyOptions id="wealth-currency-options" locale={lang} class="wealth-currency-menu currency-panel" label={currencyLabel} />
-            <select data-currency hidden disabled aria-label={currencyLabel}>{currencies.map((code) => <option value={code}>{code}</option>)}</select>
-          </div>
+          <CurrencyPicker id="wealth-currency" class="wealth-currency" label={currencyLabel} locale={lang} menuClass="wealth-currency-menu currency-panel" chevronSize={20}>
+            <output class="cap-value" for="bitcoin-cap" data-price>{usd(snapshot.bitcoin.fallbackPrice)}</output>
+          </CurrencyPicker>
           <label for="bitcoin-cap" class="section-label">{t.priceLabel}</label>
         </div>
         <div class="slider-hit" data-slider-hit>
@@ -165,19 +157,19 @@ const sourceFor = (id: AssetId) => id === 'bitcoin' ? snapshot.bitcoin.source : 
   .price-stat .section-label { margin-top: calc(.5rem + 9px - var(--slider-h) / 2); font-size: .6875rem; line-height: 1; }
   /* The price opens the currency menu, like the price page: a quiet chevron follows it. */
   .wealth-currency { position: relative; }
-  .wealth-currency-trigger { display: inline-flex; align-items: center; gap: .25rem; padding: 0; border: 0; border-radius: .25rem; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
-  .wealth-currency-trigger:disabled { cursor: default; }
+  .wealth-currency :global(.currency-trigger) { display: inline-flex; align-items: center; gap: .25rem; padding: 0; border: 0; border-radius: .25rem; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+  .wealth-currency :global(.currency-trigger:disabled) { cursor: default; }
   /* The chevron points the way the menu opens and turns over while it is open. Turn and hover nudge use separate
      properties so the nudge never cancels the turn; the nudge follows the direction the chevron points. */
-  .wealth-currency-chevron { --chevron-turn: 0deg; --chevron-nudge: 2px; flex: none; color: var(--color-ink-muted); rotate: var(--chevron-turn); transition: color 150ms ease-out, rotate 200ms var(--ease-out), translate 150ms ease-out; }
-  .wealth-currency-trigger:not(:disabled):hover .wealth-currency-chevron, .wealth-currency-trigger:focus-visible .wealth-currency-chevron, .wealth-currency-trigger[aria-expanded='true'] .wealth-currency-chevron { color: var(--color-ink); }
-  .wealth-currency-trigger[aria-expanded='true'] .wealth-currency-chevron { --chevron-turn: 180deg; --chevron-nudge: -2px; }
-  @media (hover: hover) { .wealth-currency-trigger:not(:disabled):hover .wealth-currency-chevron { translate: 0 var(--chevron-nudge); } }
+  .wealth-currency :global(.currency-chevron) { --chevron-turn: 0deg; --chevron-nudge: 2px; flex: none; color: var(--color-ink-muted); rotate: var(--chevron-turn); transition: color 150ms ease-out, rotate 200ms var(--ease-out), translate 150ms ease-out; }
+  .wealth-currency :global(.currency-trigger:not(:disabled):hover .currency-chevron), .wealth-currency :global(.currency-trigger:focus-visible .currency-chevron), .wealth-currency :global(.currency-trigger[aria-expanded='true'] .currency-chevron) { color: var(--color-ink); }
+  .wealth-currency :global(.currency-trigger[aria-expanded='true'] .currency-chevron) { --chevron-turn: 180deg; --chevron-nudge: -2px; }
+  @media (hover: hover) { .wealth-currency :global(.currency-trigger:not(:disabled):hover .currency-chevron) { translate: 0 var(--chevron-nudge); } }
   /* The menu drops over the chart from the price; on phones, where the price sits below the chart, it opens upward. */
   .wealth-currency :global(.wealth-currency-menu) { left: 0; }
   /* Wide screens: the menu lines up with the price's right edge, by the chevron that opened it. */
   @media (min-width: 701px) { .wealth-currency :global(.wealth-currency-menu) { left: auto; right: 0; } }
-  .wealth-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .wealth-currency :global(.currency-value) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .header-price .slider-hit { flex: 1; min-width: 8rem; margin-top: 0; }
   .wealth-header h1 { font-size: var(--title-tool-size); font-weight: var(--title-tool-weight); letter-spacing: var(--title-tool-tracking); line-height: 1.15; }
   /* When Bitcoin's or silver's box is too small for its own label, its name and value sit beside it, over the neighbouring tile. */
@@ -312,8 +304,8 @@ const sourceFor = (id: AssetId) => id === 'bitcoin' ? snapshot.bitcoin.source : 
     .header-price .cap-value { min-width: 0; font-size: clamp(1.625rem, 7.5vw, 2rem); line-height: 1.1; text-align: right; }
     .wealth-currency :global(.wealth-currency-menu) { top: auto; bottom: calc(100% + .5rem); left: auto; right: 0; max-height: min(30rem, calc(100dvh - 12rem)); }
     /* The menu opens upward here, so the chevron starts pointing up and turns down while it is open. */
-    .wealth-currency-chevron { --chevron-turn: 180deg; --chevron-nudge: -2px; }
-    .wealth-currency-trigger[aria-expanded='true'] .wealth-currency-chevron { --chevron-turn: 0deg; --chevron-nudge: 2px; }
+    .wealth-currency :global(.currency-chevron) { --chevron-turn: 180deg; --chevron-nudge: -2px; }
+    .wealth-currency :global(.currency-trigger[aria-expanded='true'] .currency-chevron) { --chevron-turn: 0deg; --chevron-nudge: 2px; }
     .price-stat { display: contents; }
     /* The label wraps onto two lines when the price grows into tens of millions. */
     .price-stat .section-label { grid-area: label; justify-self: start; margin-top: 0; padding-bottom: .35em; font-size: .75rem; line-height: 1.3; text-align: left; }
@@ -321,7 +313,7 @@ const sourceFor = (id: AssetId) => id === 'bitcoin' ? snapshot.bitcoin.source : 
     .simulator-footer { order: 3; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .details-plus, .wealth-currency-chevron { transition: none; }
+    .details-plus, .wealth-currency :global(.currency-chevron) { transition: none; }
     .wealth-currency :global(.wealth-currency-menu) { animation: none; }
       .cap-slider::-webkit-slider-thumb, .cap-slider::-moz-range-thumb { transition: none; }
         }

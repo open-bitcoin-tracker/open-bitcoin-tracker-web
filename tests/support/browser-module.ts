@@ -27,3 +27,20 @@ export function videoCardTemplate(Element: new () => any) {
     return button;
   } } } };
 }
+
+/** bindCurrencySelect over a harness's own preference fakes; their currency subscription never fires. */
+export function bindCurrencySelectFake(modules: { isCurrency(value: string): boolean; readDisplayPreferences(): object; saveDisplayPreferences(preferences: any): unknown }) {
+  return (select: any, onChange: (currency: string) => void, initial: string) => {
+    let current = initial;
+    select.value = current;
+    select.disabled = false;
+    const onSelect = () => {
+      if (!modules.isCurrency(select.value) || select.value === current) return;
+      current = select.value;
+      onChange(current);
+      modules.saveDisplayPreferences({ ...modules.readDisplayPreferences(), currency: current });
+    };
+    select.addEventListener('change', onSelect);
+    return () => select.removeEventListener('change', onSelect);
+  };
+}

@@ -1,4 +1,4 @@
-import { browserModule, videoCardTemplate } from './support/browser-module.ts';
+import { bindCurrencySelectFake, browserModule, videoCardTemplate } from './support/browser-module.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { setImmediate } from 'node:timers/promises';
@@ -282,6 +282,7 @@ function harness(options: Options = {}) {
     isCurrency: (value: string) => ['USD', 'EUR', 'GBP', 'AUD', 'CAD', 'CHF', 'JPY'].includes(value),
     readDisplayPreferences: () => ({ ...preferences }),
     subscribeCurrencyPreference: () => () => {},
+    bindCurrencySelect: (...args: [any, (currency: string) => void, string]) => bindCurrencySelectFake(modules)(...args),
     saveDisplayPreferences: (next: DisplayPreferences) => { preferences = { ...next }; saved.push({ ...next }); },
     subscribeBitcoinPrice: (input: typeof feed) => {
       feed = input;
