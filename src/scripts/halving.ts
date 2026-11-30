@@ -3,7 +3,7 @@ import { parseCandles } from '../lib/bitcoin-range';
 import { cycleAge, cycleChart, cycleChartMarkup, cycleDate, cyclePointAt, formatCompactMoney, formatMultiple, projectionRange, PROJECTION_MODES, xFraction, yFraction, HALVINGS, PLOT_SIZE, type CycleChart, type DayAxis, type ProjectionMode } from '../lib/halving-cycles';
 import { CurrencyRates, isCurrency, type Currency } from '../lib/bitcoin-currency';
 import { readDisplayPreferences, saveDisplayPreferences, subscribeCurrencyPreference } from '../lib/bitcoin-display-preferences';
-import { createCurrencyPicker } from '../lib/currency-picker';
+import { createCurrencyPicker, createOptionPicker } from '../lib/currency-picker';
 import { createGuideDrawer } from '../lib/guide-drawer';
 import { formatDate, interpolate } from '../features/supply/model';
 import type { HalvingCopy } from '../i18n/halving';
@@ -60,24 +60,59 @@ export function initHalvingChart(root: HTMLElement) {
       if (chart) render(chart);
     });
   });
-  // Projections are opt-in and the choice is kept between visits; an earlier on/off setting reads as Repeat.
+  // The projection is chosen from a menu: off (the default), past cycles, or scaled to this cycle. Whether it is on and
+  // which basis it uses are kept between visits; earlier versions stored the basis in the on/off key, which still reads as on.
   const projectionKey = 'halving-cycles-projection';
-  const projectionChoice = root.querySelector<HTMLFieldSetElement>('[data-projection-choice]')!;
-  let projection: ProjectionMode | undefined;
+  const basisKey = 'halving-cycles-projection-basis';
+  const projectionPicker = root.querySelector<HTMLElement>('[data-projection-picker]')!;
+  const projectionTrigger = projectionPicker.querySelector<HTMLButtonElement>('[data-projection-trigger]')!;
+  const projectionLabel = projectionPicker.querySelector<HTMLElement>('[data-projection-label]')!;
+  const projectionSelect = projectionPicker.querySelector<HTMLSelectElement>('[data-projection-select]')!;
+  let projectionOn = false;
+  let basis: ProjectionMode = 'repeat';
   try {
     const saved = localStorage.getItem(projectionKey);
-    projection = saved === 'on' ? 'repeat' : PROJECTION_MODES.find((mode) => mode === saved);
+    projectionOn = saved === 'on' || saved === 'repeat' || saved === 'scaled';
+    basis = PROJECTION_MODES.find((mode) => mode === localStorage.getItem(basisKey)) ?? PROJECTION_MODES.find((mode) => mode === saved) ?? 'repeat';
   } catch { /* Off by default. */ }
-  projectionChoice.querySelectorAll<HTMLInputElement>('input').forEach((input) => {
-    input.checked = input.value === (projection ?? 'off');
-    input.addEventListener('change', () => {
-      if (!input.checked) return;
-      projection = PROJECTION_MODES.find((mode) => mode === input.value);
-      try { localStorage.setItem(projectionKey, projection ?? 'off'); } catch { /* Keep the choice for this visit. */ }
-      // The price range can grow to fit the projection, so the whole chart is redrawn.
-      draw();
-    });
+  const projection = () => projectionOn ? basis : undefined;
+  const optionName = (value: string) => projectionSelect.querySelector<HTMLOptionElement>(`option[value="${value}"]`)!.textContent!.trim();
+  /** The button reads "Projection" while off and names the basis while on; screen readers hear both. */
+  function showProjectionState() {
+    const value = projection() ?? 'off';
+    projectionSelect.value = value;
+    projectionTrigger.toggleAttribute('data-on', projectionOn);
+    projectionLabel.textContent = projectionOn ? optionName(value) : copy.projection;
+    projectionTrigger.setAttribute('aria-label', `${copy.projection}: ${optionName(value)}`);
+  }
+  // Fade the band in after a projection choice, but not on the redraws that follow loading or currency changes.
+  let enteringTimer: ReturnType<typeof setTimeout> | undefined;
+  function projectionEntering() {
+    clearTimeout(enteringTimer);
+    root.setAttribute('data-projection-entering', '');
+    enteringTimer = setTimeout(() => root.removeAttribute('data-projection-entering'), 600);
+  }
+  showProjectionState();
+  const projectionMenu = createOptionPicker(projectionPicker, projectionSelect, {
+    wrapper: projectionPicker,
+    selectors: { trigger: '[data-projection-trigger]', value: '[data-projection-value]', list: '[data-projection-list]', option: '[data-projection-option]', optionKey: 'projectionOption' },
+    openAttribute: 'data-projection-open',
+    toggleEvent: 'projectiontoggle',
   });
+  projectionSelect.addEventListener('change', () => {
+    const mode = PROJECTION_MODES.find((item) => item === projectionSelect.value);
+    projectionOn = mode !== undefined;
+    if (mode) basis = mode;
+    try {
+      localStorage.setItem(projectionKey, projectionOn ? 'on' : 'off');
+      localStorage.setItem(basisKey, basis);
+    } catch { /* Keep the choice for this visit. */ }
+    showProjectionState();
+    // The price range can grow to fit the projection, so the whole chart is redrawn.
+    if (projectionOn) projectionEntering();
+    draw();
+  });
+
   const fullDate = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
   const monthYear = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', timeZone: 'UTC' });
   const number = new Intl.NumberFormat(locale);
@@ -93,7 +128,7 @@ export function initHalvingChart(root: HTMLElement) {
     // Keep the US dollar drawing hidden while the saved currency's rates load.
     root.toggleAttribute('data-converting', fxStatus === 'loading');
     shown = converted ? currency : 'USD';
-    const next = cycleChart(converted ?? cycleHistory, { projection });
+    const next = cycleChart(converted ?? cycleHistory, { projection: projection() });
     if (next) render(next);
     status.textContent = [
       fxStatus === 'loading' ? fxCopy.fxLoading : '',
@@ -141,7 +176,8 @@ export function initHalvingChart(root: HTMLElement) {
   function render(next: CycleChart) {
     chart = next;
     axisChoice.disabled = false;
-    projectionChoice.disabled = !next.projections.repeat.length;
+    projectionSelect.disabled = !next.projections.repeat.length;
+    projectionMenu.sync();
     const markup = cycleChartMarkup(next, locale, { currency: shown, axis, hidden });
     grid.innerHTML = markup.grid;
     lines.innerHTML = markup.lines;
@@ -170,12 +206,12 @@ export function initHalvingChart(root: HTMLElement) {
 
   function applyVisibility() {
     // A hidden cycle also hides the projection that follows it.
-    root.querySelectorAll<SVGElement | HTMLElement>('[data-cycle-line], [data-cycle-end], [data-projection], [data-projection-end]').forEach((element) => {
+    root.querySelectorAll<SVGElement | HTMLElement>('[data-cycle-line], [data-projection], [data-projection-end]').forEach((element) => {
       element.toggleAttribute('hidden', hidden.has(cycleYear(element)));
     });
   }
 
-  const cycleYear = (element: HTMLElement | SVGElement) => Number(element.dataset.cycleLine ?? element.dataset.cycleEnd ?? element.dataset.projection ?? element.dataset.projectionEnd);
+  const cycleYear = (element: HTMLElement | SVGElement) => Number(element.dataset.cycleLine ?? element.dataset.projection ?? element.dataset.projectionEnd);
 
   /** Rows for the readout: each visible cycle with a price that day, then each visible projection. */
   function visibleRows(at: number) {
@@ -284,7 +320,7 @@ export function initHalvingChart(root: HTMLElement) {
 
   function highlight(year: number | undefined) {
     root.toggleAttribute('data-highlight', year !== undefined);
-    root.querySelectorAll<HTMLElement | SVGElement>('[data-cycle-line], [data-cycle-end], [data-projection], [data-projection-end]').forEach((element) => {
+    root.querySelectorAll<HTMLElement | SVGElement>('[data-cycle-line], [data-projection], [data-projection-end]').forEach((element) => {
       element.toggleAttribute('data-highlighted', cycleYear(element) === year);
     });
   }

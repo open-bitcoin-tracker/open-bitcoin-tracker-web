@@ -132,11 +132,19 @@ export function cycleTop(cycle: HalvingCycle, untilDay = Infinity): CyclePoint {
   return cycle.points.reduce((top, point) => point.day <= untilDay && point.price > top.price ? point : top, cycle.points[0]);
 }
 
+/** Every cycle top so far came 367–547 days after its halving; a cycle's peak is its highest close within this window. */
+export const PEAK_WINDOW_DAYS = 730;
+
+/**
+ * The cycle's peak: its highest close within two years of its halving. A late rally near the next halving
+ * (as in March 2024) is not mistaken for the cycle's top, and the peak does not move as the current cycle goes on.
+ */
+export const cyclePeak = (cycle: HalvingCycle) => cycleTop(cycle, PEAK_WINDOW_DAYS);
+
 /**
  * Continue the current cycle from today the way each earlier cycle moved over the rest of its own cycle.
  * Timing is matched by distance from the top: today sits N days after the current top, so each earlier cycle is read
- * from N days after its own top. An earlier cycle's top is its highest close within the days the current cycle has run,
- * so a late rally near the next halving (as in March 2024) is not mistaken for that cycle's peak.
+ * from N days after its own top. Tops are each cycle's peak (see `cyclePeak`).
  * Price starts at today's close and follows the earlier cycle's own ratio from that point, so every projection
  * continues the real line without a jump. Projections run to `endDay` or until the earlier cycle's data ends.
  * In `scaled` mode each ratio is raised to the power k: the current cycle's rise from halving to top divided by the
@@ -145,12 +153,12 @@ export function cycleTop(cycle: HalvingCycle, untilDay = Infinity): CyclePoint {
 export function cycleProjections(cycles: HalvingCycle[], endDay: number, mode: ProjectionMode = 'repeat'): Projection[] {
   const reference = cycles.at(-1);
   if (!reference?.current || reference.points.length < 2) return [];
-  const top = cycleTop(reference);
+  const top = cyclePeak(reference);
   if (top.day === 0) return [];
   const today = reference.points.at(-1)!;
   const rise = Math.log(top.price / reference.startPrice);
   return cycles.slice(0, -1).flatMap((source) => {
-    const sourceTop = cycleTop(source, today.day);
+    const sourceTop = cyclePeak(source);
     const sourceRise = Math.log(sourceTop.price / source.startPrice);
     // Without a rise to compare, a scaled projection has nothing to scale by.
     if (mode === 'scaled' && !(sourceRise > 0)) return [];
@@ -334,17 +342,11 @@ export function cycleChartMarkup(chart: CycleChart, locale: string, { currency =
     : chart.xTicks.map((day, index) =>
       `<span class="x-label${index % 2 ? ' x-label--minor' : index % 4 ? ' x-label--mid' : ''}" style="left:${percent(xFraction(day, domain))}">${new Intl.NumberFormat(locale).format(day)}</span>`,
     ).join('');
-  const endLabels = chart.cycles.map((cycle) => {
-    const last = cycle.points.at(-1)!;
-    return `<span class="cycle-end" data-cycle-end="${cycle.year}" data-age="${cycleAge(chart, cycle)}" style="left:${percent(xFraction(last.day, domain))};top:${percent(yFraction(last.scaled, domain))}">${cycle.year}</span>`;
-  }).join('');
-  // A ring on the current top (what the projections are timed from), and the median with its range where the band ends.
-  const top = band.length > 1 ? cycleTop(chart.reference) : undefined;
+  // The median with its range where the projection band ends.
   const end = band.at(-1);
   const money = (value: number) => formatCompactMoney(value, locale, currency);
-  const projectionLabels = top && end
-    ? `<span class="cycle-top" style="left:${percent(xFraction(top.day, domain))};top:${percent(yFraction(top.scaled, domain))}"></span>`
-      + `<span class="projection-end" style="left:${percent(xFraction(end.day, domain))};top:${percent(yFraction(end.high, domain))}">${money(end.median)}<small>${money(end.low)}–${money(end.high)}</small></span>`
+  const projectionLabels = band.length > 1 && end
+    ? `<span class="projection-end" style="left:${percent(xFraction(end.day, domain))};top:${percent(yFraction(end.high, domain))}">${money(end.median)}<small>${money(end.low)}–${money(end.high)}</small></span>`
     : '';
-  return { grid, lines, yLabels, xLabels, endLabels: endLabels + projectionLabels };
+  return { grid, lines, yLabels, xLabels, endLabels: projectionLabels };
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DAY_MS, parseHistory, type HistoryPoint } from '../src/lib/bitcoin-chart.ts';
-import { cycleChart, cycleChartMarkup, cycleDate, cycleProjections, cycleTop, dateTicks, projectionBand, projectionRange, cycleDomain, cyclePath, cyclePointAt, halvingCycles, logTicks } from '../src/lib/halving-cycles.ts';
+import { cycleChart, cycleChartMarkup, cycleDate, cyclePeak, cycleProjections, cycleTop, dateTicks, projectionBand, projectionRange, cycleDomain, cyclePath, cyclePointAt, halvingCycles, logTicks } from '../src/lib/halving-cycles.ts';
 
 const day = (date: string) => Date.parse(`${date}T00:00:00Z`);
 const series = (start: string, prices: (number | undefined)[]): HistoryPoint[] =>
@@ -129,14 +129,14 @@ test('the bundled history projects the current cycle from all three earlier cycl
 });
 
 test('a scaled projection shrinks each move by the current cycle’s rise compared with the earlier one’s, in log terms', () => {
-  // Earlier cycle rises ×4 to its top; the current one rises ×2, so k = ln 2 / ln 4 = ½ and a ×4 move becomes ×2.
-  const earlier = series('2001-01-01', [10, 40, 20, 80]);
+  // Earlier cycle rises ×4 to its top; the current one rises ×2, so k = ln 2 / ln 4 = ½ and a ×1.5 move becomes ×√1.5.
+  const earlier = series('2001-01-01', [10, 40, 20, 30]);
   const current = series('2001-01-05', [100, 200, 150]);
   const cycles = halvingCycles([...earlier, ...current], [{ year: 2001, date: '2001-01-01' }, { year: 2002, date: '2001-01-05' }]);
   const [repeat] = cycleProjections(cycles, 3, 'repeat');
   const [scaled] = cycleProjections(cycles, 3, 'scaled');
-  assert.deepEqual(repeat.points.map((point) => point.price), [150, 600]);
-  assert.deepEqual(scaled.points.map((point) => Math.round(point.price)), [150, 300]);
+  assert.deepEqual(repeat.points.map((point) => point.price), [150, 225]);
+  assert.deepEqual(scaled.points.map((point) => Math.round(point.price)), [150, Math.round(150 * Math.sqrt(1.5))]);
 });
 
 test('the projection band spans the projections’ lowest to highest price each shared day, around their median', () => {
@@ -151,4 +151,21 @@ test('the projection band spans the projections’ lowest to highest price each 
   const chart = cycleChart(parseHistory(readFileSync(new URL('../public/data/btc-history.csv', import.meta.url), 'utf8')), { projection: 'scaled' })!;
   assert.match(cycleChartMarkup(chart, 'en').lines, /projection-band/);
   assert.doesNotMatch(cycleChartMarkup(chart, 'en', { hidden: new Set([2012, 2016, 2020]) }).lines, /projection-band/);
+});
+
+test('each cycle’s top, which projections are timed from, is its highest close within two years of its halving', () => {
+  const chart = cycleChart(parseHistory(readFileSync(new URL('../public/data/btc-history.csv', import.meta.url), 'utf8')))!;
+  const iso = (time: number) => new Date(time).toISOString().slice(0, 10);
+  assert.deepEqual(chart.cycles.slice(0, 3).map((cycle) => [cycle.year, iso(cycleDate(cycle, cyclePeak(cycle).day))]), [
+    [2012, '2013-12-04'],
+    [2016, '2017-12-16'],
+    // March 2024's higher close came after two years, so the November 2021 top stands.
+    [2020, '2021-11-08'],
+  ]);
+});
+
+test('lines end without a label unless a projection is shown', () => {
+  const history = parseHistory(readFileSync(new URL('../public/data/btc-history.csv', import.meta.url), 'utf8'));
+  assert.equal(cycleChartMarkup(cycleChart(history)!, 'en').endLabels, '');
+  assert.match(cycleChartMarkup(cycleChart(history, { projection: 'repeat' })!, 'en').endLabels, /projection-end/);
 });

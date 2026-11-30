@@ -10,6 +10,7 @@ import { halving } from '../../i18n/halving';
 import { chartSettings } from '../../i18n/chart-settings';
 import { currencies } from '../../lib/bitcoin-currency';
 import CurrencyOptions from '../ui/CurrencyOptions.astro';
+import CheckIcon from '../ui/CheckIcon.astro';
 import '../../styles/guide-drawer.css';
 
 const lang = resolveLang(Astro.currentLocale);
@@ -21,6 +22,11 @@ const year = String(chart.reference.year);
 const { fxLoading, fxUnavailable, fxHistoryUnavailable } = chartSettings[lang];
 const fxCopy = { fxLoading, fxUnavailable, fxHistoryUnavailable };
 const currencyLabel = chartSettings[lang].currency;
+const projectionOptions = [
+  { value: 'off', name: t.projectionOff, hint: '' },
+  { value: 'repeat', name: t.projectionRepeat, hint: t.projectionRepeatHint },
+  { value: 'scaled', name: interpolate(t.projectionScaled, { year: String(chart.reference.year) }), hint: interpolate(t.projectionScaledHint, { year: String(chart.reference.year) }) },
+];
 // Built in US dollars; the browser redraws in the saved currency.
 const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(chart.reference.startPrice);
 ---
@@ -74,14 +80,27 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
 
     <footer class="halving-footer">
       <noscript><p class="halving-note">{interpolate(t.note, { year, price: referencePrice })}</p></noscript>
-      <!-- The rest of the current cycle from earlier cycles: off, at their full size, or scaled to this cycle. -->
-      <fieldset class="segmented projection-choice" data-projection-choice disabled>
-        <legend class="sr-only">{t.projection}</legend>
-        <span class="projection-swatch" aria-hidden="true"></span>
-        <label><input type="radio" name="halving-projection" value="off" checked /><span>{t.projectionOff}</span></label>
-        <label><input type="radio" name="halving-projection" value="repeat" /><span>{t.projectionRepeat}</span></label>
-        <label><input type="radio" name="halving-projection" value="scaled" /><span>{t.projectionScaled}</span></label>
-      </fieldset>
+      <!-- The rest of the current cycle, drawn from earlier cycles: a menu of off and the two bases, each with a line on what it does. -->
+      <div class="projection-picker" data-projection-picker>
+        <button type="button" class="toggle-button projection-trigger" data-projection-trigger aria-haspopup="listbox" aria-expanded="false" aria-controls="halving-projection-options" aria-label={`${t.projection}: ${t.projectionOff}`} disabled>
+          <span class="projection-swatch" aria-hidden="true"></span>
+          <span data-projection-label>{t.projection}</span>
+          <svg class="projection-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 10 4-4 4 4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span data-projection-value hidden></span>
+        </button>
+        <div id="halving-projection-options" class="projection-menu" data-projection-list role="listbox" aria-label={t.projection} hidden>
+          {projectionOptions.map((option) => (
+            <button type="button" class="projection-option" data-projection-option={option.value} role="option" aria-selected={option.value === 'off' ? 'true' : 'false'} tabindex="-1">
+              <span class="projection-option-text">
+                <span class="projection-option-name">{option.name}</span>
+                {option.hint && <span class="projection-option-hint">{option.hint}</span>}
+              </span>
+              <CheckIcon size={17} />
+            </button>
+          ))}
+        </div>
+        <select data-projection-select hidden disabled aria-label={t.projection}>{projectionOptions.map((option) => <option value={option.value}>{option.name}</option>)}</select>
+      </div>
       <!-- Days since each halving, or the current cycle's calendar dates for the same days. -->
       <fieldset class="segmented axis-choice" data-axis-choice disabled>
         <legend class="sr-only">{t.axisLabel}</legend>
@@ -102,7 +121,7 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
           <div class="help-body guide-drawer-scroll" data-help-body>
             <p id="halving-note" data-note>{interpolate(t.note, { year, price: referencePrice })}</p>
             <p data-projection-note="repeat" hidden><strong>{t.projection}: {t.projectionRepeat}.</strong> <span data-projection-text></span></p>
-            <p data-projection-note="scaled" hidden><strong>{t.projection}: {t.projectionScaled}.</strong> <span data-projection-text></span></p>
+            <p data-projection-note="scaled" hidden><strong>{t.projection}: {interpolate(t.projectionScaled, { year })}.</strong> <span data-projection-text></span></p>
             <p data-projection-caveat hidden>{t.projectionCaveat}</p>
             <p id="halving-hint">{t.keyboardHint}</p>
           </div>
@@ -161,7 +180,8 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .cycle-chip[aria-pressed="false"] .cycle-swatch { opacity: .3; }
 
   .halving-figure { display: flex; flex-direction: column; flex: 1; min-height: 20rem; margin: 0; }
-  .halving-frame { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; flex: 1; min-height: 0; padding-right: 2.5rem; }
+  .halving-frame { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; flex: 1; min-height: 0; padding-right: 1rem; }
+  /* A little room on the right keeps the last day label and the top and bottom labels inside the page. */
   /* The right padding leaves room for the year labels at the end of the longest cycles. */
   .y-axis { position: relative; padding-right: .75rem; }
   .y-axis :global(.y-sizer) { display: block; height: 0; overflow: hidden; visibility: hidden; font-size: .75rem; font-weight: 600; white-space: nowrap; }
@@ -184,17 +204,13 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .halving-svg :global(.projection-line) { fill: none; stroke: var(--color-accent); stroke-width: 1.75; stroke-dasharray: 6 4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .halving-svg :global(.cycle-line[hidden]), .cycle-ends :global([hidden]) { display: none; }
   /* Pointing at a toggle brings its cycle forward. */
-  .halving-page[data-highlight] :global(:is(.cycle-line, .cycle-end):not([data-highlighted])) { opacity: .2; }
+  .halving-page[data-highlight] :global(.cycle-line:not([data-highlighted])) { opacity: .2; }
   .cursor-line { stroke: var(--color-ink-muted); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
 
   .cycle-ends, .cursor-dots { position: absolute; inset: 0; pointer-events: none; }
-  .cycle-ends :global(.cycle-end) { position: absolute; padding-left: .5rem; color: var(--cycle-color); font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; transform: translateY(-50%); transition: opacity 200ms ease; }
-  .cycle-ends :global(.cycle-end[data-age="0"]) { color: var(--color-emphasis-ink); }
   /* The median and range sit just above the band's end, right-aligned to it so they stay inside the plot. */
   .cycle-ends :global(.projection-end) { position: absolute; display: grid; justify-items: end; padding-bottom: .375rem; color: var(--color-emphasis-ink); font-size: .875rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; transform: translate(-100%, -100%); }
   .cycle-ends :global(.projection-end small) { color: var(--color-ink-muted); font-size: .6875rem; font-weight: 600; }
-  /* A ring on the current cycle's top: the point the projections are timed from. */
-  .cycle-ends :global(.cycle-top) { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border: 1.5px solid var(--color-accent); border-radius: 50%; }
   .cursor-dots :global(.cursor-dot[data-projection]) { background: var(--color-paper); border-color: var(--color-accent); }
   .cursor-dots :global(.cursor-dot) { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border: 1.5px solid var(--color-paper); border-radius: 50%; background: var(--cycle-color); }
   .cursor-dots :global(.cursor-dot[data-age="0"]) { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-color: var(--color-ink); }
@@ -215,7 +231,14 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .halving-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem 1.5rem; margin-top: .5rem; }
   .halving-note { flex: 1 1 18rem; }
   /* With the note in the help drawer, the footer holds only the chart's controls, on the right. */
-  .halving-footer > .projection-choice { margin-left: auto; }
+  /* The controls sit on the right; on phones they wrap onto a second row that stays right-aligned too. */
+  .halving-footer { justify-content: flex-end; }
+  .toggle-button { display: inline-flex; align-items: center; gap: .5rem; min-height: 36px; padding: 0 .875rem; border-radius: 999px; color: var(--color-ink-muted); font-size: .8125rem; font-weight: 600; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--color-divider); cursor: pointer; transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+  .toggle-button:not(:disabled):hover { color: var(--color-ink); }
+  .toggle-button[aria-pressed="true"] { color: var(--color-emphasis-ink); background: var(--color-surface); box-shadow: var(--shadow-card); }
+  .toggle-button:disabled { cursor: default; opacity: .5; }
+  .toggle-button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+  /* A dot, as the labels mark each top and bottom. */
   .halving-help { position: fixed; top: var(--menu-control-top); left: calc(var(--menu-viewport-width) - var(--menu-control-right) - var(--menu-control-size) * 2 - .75rem); z-index: 49; display: grid; place-items: center; width: var(--menu-control-size); height: var(--menu-control-size); padding: 0; border: 0; border-radius: 50%; background: var(--menu-control-bg); color: var(--menu-control-ink); font-size: 1.5rem; font-weight: 650; line-height: 1; cursor: pointer; }
   .halving-help[hidden] { display: none; }
   .halving-help-tooltip { position: absolute; top: calc(100% + 8px); left: 50%; z-index: 3; width: max-content; padding: 8px 12px; border: 1px solid var(--color-divider); border-radius: 12px; background: var(--color-surface); color: var(--color-ink); font-size: .875rem; font-weight: 400; line-height: 1.5; opacity: 0; visibility: hidden; transform: translateX(-50%); pointer-events: none; transition: opacity 120ms ease, visibility 0s 120ms; }
@@ -235,15 +258,32 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .help-body strong { color: var(--color-ink); font-weight: 600; }
   @media (max-width: 540px) { .help-body { padding-inline: 24px; } }
   .halving-status { flex-basis: 100%; order: 1; }
-  /* A dashed swatch leads the projection switch, naming it the way the chart draws it. */
-  .projection-choice { align-items: center; }
-  .projection-swatch { width: 16px; height: 0; margin: 0 .375rem 0 .5rem; border-top: 2px dashed var(--color-accent); }
-  .projection-choice:has(input[value="off"]:checked) .projection-swatch { opacity: .45; }
+  /* The projection menu's button shows the dashed line it draws, and the chosen basis once one is on. */
+  .projection-swatch { width: 16px; height: 0; border-top: 2px dashed currentColor; opacity: .6; }
+  .projection-trigger[data-on] { color: var(--color-emphasis-ink); background: var(--color-surface); box-shadow: var(--shadow-card); }
+  .projection-trigger[data-on] .projection-swatch { border-top-color: var(--color-accent); opacity: 1; }
+  .projection-chevron { margin-right: -.25rem; transition: rotate 200ms var(--ease-out); }
+  .projection-trigger[aria-expanded="true"] .projection-chevron { rotate: 180deg; }
+  /* The menu opens upward from its button, like the price chart's settings, and lines up with its right edge. */
+  .projection-picker { position: relative; }
+  .projection-menu { position: absolute; right: 0; bottom: calc(100% + .5rem); z-index: 20; width: min(20rem, calc(100vw - 2rem)); padding: .5rem; border: 1px solid var(--menu-dropdown-border); border-radius: var(--radius-lg); color: var(--menu-ink); background: var(--menu-dropdown-bg); box-shadow: var(--menu-dropdown-shadow); animation: projection-menu-enter 160ms var(--ease-out); }
+  .projection-menu[hidden] { display: none; }
+  @keyframes projection-menu-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .projection-option { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 52px; padding: .625rem .75rem; border-radius: .625rem; color: var(--menu-link-ink); text-align: start; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; }
+  .projection-option:hover, .projection-option:focus-visible, .projection-option[aria-selected="true"] { color: var(--menu-primary-ink); background: var(--menu-option-hover); }
+  .projection-option-text { display: grid; flex: 1; gap: .125rem; }
+  .projection-option-name { font-size: .9375rem; font-weight: 600; }
+  .projection-option-hint { color: var(--menu-link-ink); font-size: .8125rem; line-height: 1.4; }
+  /* The check is a child component's SVG, so these rules reach it through :global. */
+  .projection-option :global(svg) { flex: none; visibility: hidden; color: var(--color-accent); }
+  .projection-option[aria-selected="true"] :global(svg) { visibility: visible; }
+  /* The band fades in when the projection appears or changes basis. */
+  .halving-page[data-projection-entering] :global(:is(.projection-band, .projection-line, .projection-end)) { animation: projection-in 500ms ease; }
+  @keyframes projection-in { from { opacity: 0; } }
   .segmented { display: flex; gap: .125rem; margin: 0; padding: .1875rem; border: 0; border-radius: 999px; background: rgb(var(--color-ink-rgb) / .055); }
   .segmented label { position: relative; cursor: pointer; }
   .segmented input { position: absolute; opacity: 0; pointer-events: none; }
   .segmented label span { display: grid; place-items: center; min-width: 4.5rem; min-height: 30px; padding: 0 .875rem; border-radius: 999px; color: var(--color-ink-muted); font-size: .8125rem; font-weight: 600; white-space: nowrap; transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
-  .projection-choice label span { min-width: 0; }
   .segmented label:hover span { color: var(--color-ink); }
   .segmented input:checked + span { color: var(--color-emphasis-ink); background: var(--color-surface); box-shadow: var(--shadow-card); }
   .segmented input:focus-visible + span { outline: 2px solid var(--color-accent); outline-offset: 1px; }
@@ -265,6 +305,7 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
     .cycle-legend { flex: 1; min-width: 0; gap: .25rem; padding-left: 0; border-left: 0; flex-wrap: nowrap; }
     .cycle-chip { flex: 1; min-width: 0; justify-content: center; gap: .3rem; padding: 0 .375rem; }
     .cycle-swatch { width: 10px; }
+    /* Phones keep the prices and drop the multiples and falls beside them. */
     .halving-currency { margin-left: 0; }
     .halving-currency-trigger { padding: 0 .375rem 0 .625rem; }
     .x-axis :global(.x-label--minor) { display: none; }
@@ -276,7 +317,10 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   @media (max-width: 700px) {
     .halving-footer { gap: .375rem .5rem; }
     .segmented label span { min-width: 0; padding: 0 .625rem; font-size: .75rem; }
-    .projection-swatch { margin: 0 .25rem 0 .375rem; }
+    .toggle-button { padding: 0 .75rem; font-size: .75rem; }
+    /* Phones: the menu lines up with the footer's right edge so it always fits the screen. */
+    .projection-picker { position: static; }
+    .halving-footer { position: relative; }
   }
   /* The narrowest phones drop the chips' swatches; the lines' own year labels still name them. */
   @media (max-width: 360px) {
@@ -287,7 +331,10 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
     .x-axis :global(.x-label--mid) { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .segmented label span, .halving-currency-trigger, .halving-currency-chevron, .halving-currency :global(.halving-currency-menu) { transition: none; animation: none; }
-    .cycle-chip, .cycle-swatch, .halving-svg :global(.cycle-line), .cycle-ends :global(.cycle-end) { transition: none; }
+    .projection-chevron, .projection-option { transition: none; }
+    .projection-menu { animation: none; }
+    .halving-page[data-projection-entering] :global(:is(.projection-band, .projection-line, .projection-end)) { animation: none; }
+    .toggle-button, .segmented label span, .halving-currency-trigger, .halving-currency-chevron, .halving-currency :global(.halving-currency-menu) { transition: none; animation: none; }
+    .cycle-chip, .cycle-swatch, .halving-svg :global(.cycle-line) { transition: none; }
   }
 </style>
