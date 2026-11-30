@@ -1,11 +1,16 @@
 import { DAY_MS, mergeHistory, parseHistory, type HistoryPoint } from '../lib/bitcoin-chart';
 import { parseCandles } from '../lib/bitcoin-range';
-import { cycleAge, cycleChart, cycleChartMarkup, cyclePointAt, formatCompactUsd, formatMultiple, xFraction, yFraction, PLOT_SIZE, type CycleChart } from '../lib/halving-cycles';
+import { cycleAge, cycleChart, cycleChartMarkup, cyclePointAt, formatCompactMoney, formatMultiple, xFraction, yFraction, HALVINGS, PLOT_SIZE, type CycleChart } from '../lib/halving-cycles';
+import { CurrencyRates, isCurrency, type Currency } from '../lib/bitcoin-currency';
+import { readDisplayPreferences, saveDisplayPreferences, subscribeCurrencyPreference } from '../lib/bitcoin-display-preferences';
+import { createCurrencyPicker } from '../lib/currency-picker';
 import { formatDate, interpolate } from '../features/supply/model';
 import type { HalvingCopy } from '../i18n/halving';
+import type { ChartSettingsCopy } from '../i18n/chart-settings';
 
 export function initHalvingChart(root: HTMLElement) {
   const copy = JSON.parse(root.dataset.copy!) as HalvingCopy;
+  const fxCopy = JSON.parse(root.dataset.fxCopy!) as Pick<ChartSettingsCopy, 'fxLoading' | 'fxUnavailable' | 'fxHistoryUnavailable'>;
   const locale = root.dataset.locale ?? 'en';
   const plot = root.querySelector<HTMLElement>('[data-plot]')!;
   const grid = root.querySelector<SVGGElement>('[data-grid]')!;
@@ -18,7 +23,6 @@ export function initHalvingChart(root: HTMLElement) {
   const readoutRows = root.querySelector<HTMLElement>('[data-readout-rows]')!;
   const yLabels = root.querySelector<HTMLElement>('[data-y-labels]')!;
   const xLabels = root.querySelector<HTMLElement>('[data-x-labels]')!;
-  const yTitle = root.querySelector<HTMLElement>('[data-y-title]')!;
   const note = root.querySelector<HTMLElement>('[data-note]')!;
   const status = root.querySelector<HTMLElement>('[data-status]')!;
   const announcer = root.querySelector<HTMLElement>('[data-announce]')!;
@@ -27,21 +31,86 @@ export function initHalvingChart(root: HTMLElement) {
   let chart: CycleChart | undefined;
   let day: number | undefined;
   const hidden = new Set<number>();
+  /** USD history: the bundle plus Kraken's recent closes. Other currencies convert each day at that day's ECB rate. */
+  let history: HistoryPoint[] = [];
+  let currency: Currency = readDisplayPreferences().currency;
+  /** The currency the chart is drawn in: the saved one once its rates arrive, US dollars until then or if they fail. */
+  let shown = 'USD';
+  const rates = new CurrencyRates();
+  const ratesStart = Date.parse(`${HALVINGS[0].date}T00:00:00Z`);
+  // Only days from the first halving are drawn, so only they need exchange rates.
+  let cycleHistory: HistoryPoint[] = [];
+  const setHistory = (points: HistoryPoint[]) => { history = points; cycleHistory = points.filter((point) => point.time >= ratesStart); };
+  let fxStatus: 'loading' | 'unavailable' | 'history' | undefined;
+  let recentStatus = '';
 
   const number = new Intl.NumberFormat(locale);
-  const price = new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+  const money = (value: number) => formatCompactMoney(value, locale, shown);
   const lastDay = () => Math.max(...(chart?.cycles.map((cycle) => cycle.points.at(-1)!.day) ?? [0]));
+
+  function draw() {
+    if (!cycleHistory.length) return;
+    const converted = rates.convert(cycleHistory, currency);
+    // Rates that arrived but do not cover every drawn day (or later do) settle the history status here.
+    if (currency !== 'USD' && fxStatus !== 'loading' && fxStatus !== 'unavailable') fxStatus = converted ? undefined : 'history';
+    // Keep the US dollar drawing hidden while the saved currency's rates load.
+    root.toggleAttribute('data-converting', fxStatus === 'loading');
+    shown = converted ? currency : 'USD';
+    const next = cycleChart(converted ?? cycleHistory);
+    if (next) render(next);
+    status.textContent = [
+      fxStatus === 'loading' ? fxCopy.fxLoading : '',
+      fxStatus === 'unavailable' || fxStatus === 'history' ? `${fxStatus === 'unavailable' ? fxCopy.fxUnavailable : fxCopy.fxHistoryUnavailable} ${copy.showingUsd}` : '',
+      recentStatus,
+    ].filter(Boolean).join(' ');
+  }
+
+  async function refreshRates() {
+    if (currency === 'USD') { fxStatus = undefined; draw(); return; }
+    const target = currency;
+    fxStatus = 'loading';
+    draw();
+    try {
+      await rates.refreshHistory(target, ratesStart);
+      if (target !== currency) return;
+      fxStatus = undefined;
+    } catch {
+      if (target !== currency) return;
+      fxStatus = 'unavailable';
+    }
+    draw();
+  }
+
+  // The picker and the shared setting stay in step: a choice here saves the setting, and a change elsewhere moves the picker.
+  const currencySelect = root.querySelector<HTMLSelectElement>('[data-currency]')!;
+  const currencyPicker = root.querySelector<HTMLElement>('[data-currency-picker]')!;
+  currencySelect.value = currency;
+  currencySelect.disabled = false;
+  const picker = createCurrencyPicker(currencyPicker, currencySelect, { wrapper: currencyPicker });
+  function applyCurrency(next: Currency) {
+    if (next === currency) return;
+    currency = next;
+    currencySelect.value = next;
+    picker.sync();
+    void refreshRates();
+  }
+  currencySelect.addEventListener('change', () => {
+    if (!isCurrency(currencySelect.value) || currencySelect.value === currency) return;
+    applyCurrency(currencySelect.value);
+    saveDisplayPreferences({ ...readDisplayPreferences(), currency });
+  });
+  subscribeCurrencyPreference(applyCurrency);
 
   function render(next: CycleChart) {
     chart = next;
-    const markup = cycleChartMarkup(next, locale);
+    const markup = cycleChartMarkup(next, locale, shown);
     grid.innerHTML = markup.grid;
     lines.innerHTML = markup.lines;
     ends.innerHTML = markup.endLabels;
     yLabels.innerHTML = markup.yLabels;
     xLabels.innerHTML = markup.xLabels;
     const year = String(next.reference.year);
-    yTitle.textContent = interpolate(copy.yAxis, { year });
+    const price = new Intl.NumberFormat(locale, { style: 'currency', currency: shown, maximumFractionDigits: 0 });
     note.textContent = interpolate(copy.note, { year, price: price.format(next.reference.startPrice) });
     plot.setAttribute('aria-label', interpolate(copy.chartLabel, { year }));
     applyVisibility();
@@ -76,7 +145,7 @@ export function initHalvingChart(root: HTMLElement) {
     ).join('');
     readoutDay.textContent = interpolate(copy.day, { day: number.format(day) });
     readoutRows.innerHTML = rows.map(({ cycle, point, age }) =>
-      `<dt data-age="${age}">${cycle.year}</dt><dd class="readout-price">${formatCompactUsd(point.scaled, locale)}</dd><dd class="readout-multiple">${formatMultiple(point.price / cycle.startPrice, locale)}</dd>`,
+      `<dt data-age="${age}">${cycle.year}</dt><dd class="readout-price">${money(point.scaled)}</dd><dd class="readout-multiple">${formatMultiple(point.price / cycle.startPrice, locale)}</dd>`,
     ).join('');
     readout.hidden = !rows.length;
     // The readout sits on whichever side of the cursor has more room.
@@ -117,7 +186,7 @@ export function initHalvingChart(root: HTMLElement) {
     const rows = inspect(next) ?? [];
     announcer.textContent = [
       interpolate(copy.day, { day: number.format(day!) }),
-      ...rows.map(({ cycle, point }) => interpolate(copy.announce, { year: String(cycle.year), price: formatCompactUsd(point.scaled, locale), multiple: formatMultiple(point.price / cycle.startPrice, locale) })),
+      ...rows.map(({ cycle, point }) => interpolate(copy.announce, { year: String(cycle.year), price: money(point.scaled), multiple: formatMultiple(point.price / cycle.startPrice, locale) })),
     ].join('. ');
   });
 
@@ -144,20 +213,22 @@ export function initHalvingChart(root: HTMLElement) {
     });
   }
 
-  // The build draws the bundled history; the browser adds Kraken's recent daily closes so the current cycle reaches today.
+  // The build draws the bundled history in US dollars. The browser converts it to the saved currency and adds
+  // Kraken's recent daily closes so the current cycle reaches today.
   void (async () => {
-    let history: HistoryPoint[];
     try {
       const response = await fetch('/data/btc-history.csv');
       if (!response.ok) throw new Error('History unavailable');
-      history = parseHistory(await response.text());
-      const next = cycleChart(history);
-      if (!next) throw new Error('No halving cycles');
-      render(next);
+      setHistory(parseHistory(await response.text()));
+      if (!cycleChart(history)) throw new Error('No halving cycles');
     } catch {
+      setHistory([]);
+      root.removeAttribute('data-converting');
       status.textContent = copy.historyUnavailable;
       return;
     }
+    const bundled = history;
+    void refreshRates();
     try {
       const response = await fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1440', { signal: AbortSignal.timeout(12_000), cache: 'no-store' });
       if (!response.ok) throw new Error(`Price API: ${response.status}`);
@@ -165,10 +236,11 @@ export function initHalvingChart(root: HTMLElement) {
       if (!Array.isArray(body.error) || body.error.length || !body.result) throw new Error('Invalid price response');
       const recent = parseCandles(body.result);
       // Never connect an outdated bundle to recent prices with an invented line.
-      if (recent[0].time > history.at(-1)!.time + DAY_MS) throw new Error('Historical data needs updating');
-      render(cycleChart(mergeHistory(history, recent))!);
+      if (recent[0].time > bundled.at(-1)!.time + DAY_MS) throw new Error('Historical data needs updating');
+      setHistory(mergeHistory(bundled, recent));
     } catch {
-      status.textContent = interpolate(copy.recentUnavailable, { date: formatDate(new Date(history.at(-1)!.time).toISOString().slice(0, 10), locale) });
+      recentStatus = interpolate(copy.recentUnavailable, { date: formatDate(new Date(bundled.at(-1)!.time).toISOString().slice(0, 10), locale) });
     }
+    draw();
   })();
 }

@@ -7,6 +7,9 @@ import { cycleAge, cycleChart, cycleChartMarkup, PLOT_SIZE } from '../../lib/hal
 import { interpolate } from '../../features/supply/model';
 import { resolveLang } from '../../i18n/utils';
 import { halving } from '../../i18n/halving';
+import { chartSettings } from '../../i18n/chart-settings';
+import { currencies } from '../../lib/bitcoin-currency';
+import CurrencyOptions from '../ui/CurrencyOptions.astro';
 
 const lang = resolveLang(Astro.currentLocale);
 const t = halving[lang];
@@ -14,11 +17,17 @@ const chart = cycleChart(parseHistory(bundledHistory));
 if (!chart) throw new Error('The bundled price history has no halving cycles.');
 const markup = cycleChartMarkup(chart, lang);
 const year = String(chart.reference.year);
+const { fxLoading, fxUnavailable, fxHistoryUnavailable } = chartSettings[lang];
+const fxCopy = { fxLoading, fxUnavailable, fxHistoryUnavailable };
+const currencyLabel = chartSettings[lang].currency;
+// Built in US dollars; the browser redraws in the saved currency.
 const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(chart.reference.startPrice);
 ---
 <Layout title={`${t.title} — Open Bitcoin Tracker`} description={t.description}>
   <Nav />
-  <main id="main-content" class="halving-page" data-halving data-copy={JSON.stringify(t)} data-locale={lang}>
+  <main id="main-content" class="halving-page" data-halving data-copy={JSON.stringify(t)} data-fx-copy={JSON.stringify(fxCopy)} data-locale={lang}>
+    <!-- With a saved currency other than US dollars, hide the dollar drawing before it paints; the script redraws it converted. -->
+    <script is:inline>try { var saved = JSON.parse(localStorage.getItem('bitcoin-tracker-display') || 'null'); if (saved && saved.currency && saved.currency !== 'USD') document.currentScript.parentElement.setAttribute('data-converting', ''); } catch (error) {}</script>
     <header class="halving-header">
       <h1>{t.title}</h1>
       <div class="cycle-legend" role="group" aria-label={t.cyclesLabel}>
@@ -28,10 +37,19 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
           </button>
         ))}
       </div>
+      <!-- The shared currency setting: a choice here also applies on the price page and Global Wealth, and back. -->
+      <div class="halving-currency" data-currency-picker>
+        <button type="button" class="halving-currency-trigger" data-currency-trigger aria-haspopup="listbox" aria-expanded="false" aria-controls="halving-currency-options" disabled>
+          <span class="sr-only">{currencyLabel}: </span>
+          <span data-currency-value>USD</span>
+          <svg class="halving-currency-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+        <CurrencyOptions id="halving-currency-options" locale={lang} class="halving-currency-menu" label={currencyLabel} />
+        <select data-currency hidden disabled aria-label={currencyLabel}>{currencies.map((code) => <option value={code}>{code}</option>)}</select>
+      </div>
     </header>
 
     <figure class="halving-figure">
-      <p class="axis-title axis-title--y" data-y-title>{interpolate(t.yAxis, { year })}</p>
       <div class="halving-frame">
         <div class="y-axis" data-y-labels aria-hidden="true" set:html={markup.yLabels} />
         <div class="halving-plot" data-plot tabindex="0" role="img" aria-label={interpolate(t.chartLabel, { year })} aria-describedby="halving-note halving-hint">
@@ -49,7 +67,6 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
         </div>
         <div class="x-axis" data-x-labels aria-hidden="true" set:html={markup.xLabels} />
       </div>
-      <p class="axis-title axis-title--x">{t.xAxis}</p>
     </figure>
 
     <footer class="halving-footer">
@@ -95,13 +112,20 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .cycle-chip { display: inline-flex; align-items: center; gap: .5rem; min-height: 36px; padding: 0 .875rem; border-radius: 999px; background: rgb(var(--color-ink-rgb) / .055); color: var(--color-ink); font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: color 150ms ease, background-color 150ms ease, opacity 150ms ease; }
   .cycle-chip:hover { background: var(--hover-tint); }
   .cycle-chip[aria-pressed="false"] { color: var(--color-ink-muted); background: none; box-shadow: inset 0 0 0 1px var(--color-divider); }
+  /* The currency control sits after the toggles in the same pill shape, so the header reads as one row of settings. */
+  .halving-currency { position: relative; margin-left: auto; }
+  .halving-currency-trigger { display: inline-flex; align-items: center; gap: .25rem; min-height: 36px; padding: 0 .625rem 0 .875rem; border-radius: 999px; background: rgb(var(--color-ink-rgb) / .055); color: var(--color-ink); font-size: .875rem; font-weight: 600; letter-spacing: .02em; cursor: pointer; transition: background-color 150ms ease; }
+  .halving-currency-trigger:disabled { cursor: default; color: var(--color-ink-muted); }
+  .halving-currency-trigger:not(:disabled):hover { background: var(--hover-tint); }
+  .halving-currency-chevron { color: var(--color-ink-muted); transition: rotate 200ms var(--ease-out); }
+  .halving-currency-trigger[aria-expanded='true'] .halving-currency-chevron { rotate: 180deg; }
+  .halving-currency :global(.halving-currency-menu) { position: absolute; top: calc(100% + .5rem); right: 0; z-index: 20; width: min(21rem, calc(100vw - 2rem)); max-height: min(30rem, calc(100dvh - 9rem)); padding: .5rem; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--menu-dropdown-border); border-radius: var(--radius-lg); color: var(--menu-ink); background: var(--menu-dropdown-bg); box-shadow: var(--menu-dropdown-shadow); animation: halving-menu-enter 160ms var(--ease-out); }
+  .halving-currency :global(.halving-currency-menu[hidden]) { display: none; }
+  @keyframes halving-menu-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
   .cycle-swatch { width: 14px; height: 3px; border-radius: 999px; background: var(--cycle-color); transition: opacity 150ms ease; }
   .cycle-chip[aria-pressed="false"] .cycle-swatch { opacity: .3; }
 
   .halving-figure { display: flex; flex-direction: column; flex: 1; min-height: 20rem; margin: 0; }
-  .axis-title { color: var(--color-ink-muted); font-size: .6875rem; font-weight: 600; letter-spacing: .06em; line-height: 1.3; text-transform: uppercase; }
-  .axis-title--y { margin-bottom: .75rem; }
-  .axis-title--x { align-self: flex-end; margin-top: .25rem; margin-right: 2.5rem; }
   .halving-frame { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; flex: 1; min-height: 0; padding-right: 2.5rem; }
   /* The right padding leaves room for the year labels at the end of the longest cycles. */
   .y-axis { position: relative; padding-right: .75rem; }
@@ -144,12 +168,16 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
   .halving-footer { display: grid; gap: .25rem; margin-top: .5rem; }
   .halving-note, .halving-status { color: var(--color-ink-muted); font-size: .8125rem; line-height: 1.45; }
   .halving-status:empty { display: none; }
+  /* Until the saved currency's rates arrive, the US dollar drawing stays hidden rather than flashing in the wrong currency. */
+  .halving-page[data-converting] :is(.halving-svg [data-lines], .cycle-ends, .y-axis, .halving-note) { visibility: hidden; }
 
   @media (max-width: 700px) {
     .halving-page { --halving-gap: .75rem; }
     .halving-header { padding-right: 0; }
-    .halving-header h1 { min-height: var(--menu-control-size); display: flex; align-items: center; padding-right: var(--header-controls-room); }
-    .cycle-legend { width: 100%; padding-left: 0; border-left: 0; }
+    .halving-header h1 { min-height: var(--menu-control-size); display: flex; align-items: center; }
+    /* The currency shares the title's row, left of the menu button; the cycle toggles take the next row. */
+    .halving-currency { order: 1; margin-right: var(--header-controls-room); }
+    .cycle-legend { order: 2; width: 100%; padding-left: 0; border-left: 0; flex-wrap: nowrap; }
     .cycle-chip { flex: 1; justify-content: center; padding: 0 .5rem; }
     .x-axis :global(.x-label--minor) { display: none; }
     .y-axis { padding-right: .5rem; }
@@ -161,6 +189,7 @@ const referencePrice = new Intl.NumberFormat(lang, { style: 'currency', currency
     .x-axis :global(.x-label--mid) { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
+    .halving-currency-trigger, .halving-currency-chevron, .halving-currency :global(.halving-currency-menu) { transition: none; animation: none; }
     .cycle-chip, .cycle-swatch, .halving-svg :global(.cycle-line), .cycle-ends :global(.cycle-end) { transition: none; }
   }
 </style>

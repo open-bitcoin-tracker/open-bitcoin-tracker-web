@@ -138,8 +138,8 @@ export function cyclePointAt(points: CyclePoint[], day: number): CyclePoint | un
   return undefined;
 }
 
-export function formatCompactUsd(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', notation: 'compact', maximumSignificantDigits: 3 }).format(value);
+export function formatCompactMoney(value: number, locale: string, currency = 'USD'): string {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency, notation: 'compact', maximumSignificantDigits: 3 }).format(value);
 }
 
 export function formatMultiple(value: number, locale: string): string {
@@ -158,7 +158,7 @@ export const PLOT_SIZE = 1000;
  * The plot's grid, lines and labels as markup, shared by the static build and the browser so both draw the same chart.
  * The SVG stretches to the plot; text sits in HTML at matching percentages so it never distorts.
  */
-export function cycleChartMarkup(chart: CycleChart, locale: string) {
+export function cycleChartMarkup(chart: CycleChart, locale: string, currency = 'USD') {
   const { domain } = chart;
   const grid = [
     ...chart.yTicks.map(({ value, major }) => {
@@ -173,7 +173,7 @@ export function cycleChartMarkup(chart: CycleChart, locale: string) {
   const lines = chart.cycles.map((cycle) =>
     `<path class="cycle-line" data-cycle-line="${cycle.year}" data-age="${cycleAge(chart, cycle)}" d="${cyclePath(cycle.points, domain, PLOT_SIZE, PLOT_SIZE)}" />`,
   ).join('');
-  const yTexts = chart.yTicks.map(({ value }) => formatCompactUsd(value, locale));
+  const yTexts = chart.yTicks.map(({ value }) => formatCompactMoney(value, locale, currency));
   // An invisible copy of the longest label gives the axis its width in every language.
   const widest = yTexts.reduce((longest, text) => text.length > longest.length ? text : longest, '');
   const yLabels = `<span class="y-sizer">${widest}</span>` + chart.yTicks.map(({ value, major }, index) =>
