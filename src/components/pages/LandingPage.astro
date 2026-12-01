@@ -204,8 +204,12 @@ const href = (path: string) => getRelativeLocaleUrl(lang, path);
   .tool-link:hover .app-action > span { transform: translate(2px, -2px); }
   .app-description { color: var(--color-ink-muted); font-size: .875rem; line-height: 1.75; margin-top: 1.2rem; }
   .app-trust { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1.25rem; color: var(--color-ink-muted); font-size: .8125rem; }
-  .app-preview { position: relative; min-height: 400px; display: flex; justify-content: center; align-items: start; overflow: hidden; background: #e4e5da; padding-top: 2.25rem; }
-  :global(html.dark) .app-preview { background: var(--color-accent-soft); }
+  .app-preview { position: relative; min-height: 400px; display: flex; justify-content: center; align-items: start; overflow: hidden; background: var(--color-paper); padding-top: 2.25rem; }
+  /* On wider screens the chart card's copy panel uses the paper colour, like
+     the Android page's privacy cards and the app card's preview strip. */
+  @media (min-width: 701px) {
+    .chart-copy, :global(html:not(.dark)) .chart-copy { background: var(--color-paper); }
+  }
   .phone-frame { position: absolute; top: 2.25rem; width: 235px; border: 5px solid #252722; border-radius: 30px; overflow: hidden; box-shadow: 0 20px 35px #0002; transform: rotate(5deg); }
   .phone-frame :global(img) { display: block; width: 100%; height: auto; }
   @media (min-width: 1450px) { .masthead { padding-right: 0; } }
