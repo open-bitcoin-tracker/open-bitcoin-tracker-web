@@ -256,7 +256,9 @@ function startTracker(root: HTMLElement) {
     if (live !== undefined && lastLive !== undefined && live !== lastLive.value) rollDirection = live > lastLive.value ? 1 : -1;
     lastLive = live === undefined ? undefined : { value: live, currency };
     showingLive = true;
-    setPriceText(live !== undefined ? money.format(live) : '—', { direction: rollDirection, animate: rolls });
+    const liveText = live !== undefined ? money.format(live) : '—';
+    setPriceText(liveText, { direction: rollDirection, animate: rolls });
+    priceSizer.style.setProperty('--price-live-chars', String([...liveText].length));
     if (livePoint && rate) priceEl.removeAttribute('aria-label');
     else priceEl.setAttribute('aria-label', t.unavailable);
     // All starts near zero, so its change would just repeat the current price.

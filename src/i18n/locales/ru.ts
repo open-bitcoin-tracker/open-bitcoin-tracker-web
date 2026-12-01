@@ -27,7 +27,7 @@ export const ru: Dict = {
   landing: {
     toolsLabel: 'Открой инструменты',
     openChart: 'Открыть график',
-    appTitle: 'OBT для Android',
+    appTitle: 'Stack Tracker для Android',
     openApp: 'Подробнее о приложении',
     appDescription: 'Ключи и сид-фразы не нужны. Ты вручную вводишь количество биткоинов. Через приложение нельзя проводить транзакции, зато с ним очень удобно проверять, сколько стоят твои биткоин-накопления.',
     priceTracker: 'Трекер цены',
@@ -55,6 +55,7 @@ export const ru: Dict = {
   },
 
   hero: {
+    forAndroid: 'для Android',
     subtitle: 'Открытый трекер биткоин-портфеля для Android',
     tagline: 'Открытый трекер биткоин-портфеля для Android.',
     downloadApk: 'Скачать APK',

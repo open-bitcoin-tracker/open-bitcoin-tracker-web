@@ -248,7 +248,8 @@ const lastDate = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short'
   .price-currency-picker :global(.currency-trigger) { position: relative; display: inline-flex; align-items: center; max-width: 100%; padding: 0; border-radius: .25rem; color: inherit; cursor: pointer; }
   .price-currency-picker :global(.currency-trigger:disabled) { cursor: default; }
   /* A quiet currency code and chevron beside the price: it names currencies that share a symbol and shows the price opens a menu. */
-  .price-currency-picker :global(.currency-trigger) { --price-code-room: 4.5rem; --price-size: min(var(--live-price-font-size), calc((100cqw - var(--price-code-room)) * 1.7 / var(--price-chars, 1))); align-items: flex-start; gap: .5rem; }
+  /* The live price sets the header's height; inspected prices never grow past it, so a different digit count can't push the chart. */
+  .price-currency-picker :global(.currency-trigger) { --price-code-room: 4.5rem; --price-box-size: min(var(--live-price-font-size), calc((100cqw - var(--price-code-room)) * 1.7 / var(--price-live-chars, var(--price-chars, 1)))); --price-size: min(var(--price-box-size), calc((100cqw - var(--price-code-room)) * 1.7 / var(--price-chars, 1))); min-height: calc(var(--price-box-size) * 1.1); align-items: flex-start; gap: .5rem; }
   .price-currency-picker :global(.currency-code) { gap: .125rem; margin-top: calc(var(--price-size) * .24); color: var(--color-ink-muted); font-size: clamp(1rem, 1.6vw, 1.25rem); font-weight: 600; letter-spacing: .02em; line-height: 1; white-space: nowrap; transition: color 150ms ease-out; }
   .price-currency-picker :global(.currency-chevron) { transition: transform 150ms ease-out; }
   .price-currency-picker :global(.currency-trigger[data-code-in-price="true"]) { --price-code-room: 2rem; }
@@ -392,7 +393,7 @@ const lastDate = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short'
   .bitcoin-tracker[data-price-only] .price-header > div { flex: none; width: 100%; animation: price-only-enter 320ms var(--ease-out); }
   .bitcoin-tracker[data-price-only] .price-currency-picker { margin-inline: auto; }
   /* About three quarters of the screen's width, capped by its height on wide, short screens. */
-  .bitcoin-tracker[data-price-only] .price-currency-picker :global(.currency-trigger) { --price-size: min(calc(136vw / var(--price-chars, 1)), 46vh); pointer-events: none; }
+  .bitcoin-tracker[data-price-only] .price-currency-picker :global(.currency-trigger) { --price-size: min(calc(136vw / var(--price-chars, 1)), 46vh); min-height: 0; pointer-events: none; }
   .price-only-exit { position: fixed; z-index: 3; top: max(1rem, env(safe-area-inset-top, 0px)); right: max(var(--tracker-gutter, 1rem), env(safe-area-inset-right, 0px)); display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--radius-pill); color: var(--color-ink-muted); background: rgb(var(--color-ink-rgb) / .055); cursor: pointer; transition: opacity 250ms ease, background-color 150ms ease, color 150ms ease; }
   .price-only-exit:hover { color: var(--color-ink); background: var(--hover-tint); }
   .price-only-exit[hidden] { display: none; }

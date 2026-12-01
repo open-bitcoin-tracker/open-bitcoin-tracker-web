@@ -27,7 +27,7 @@ export const ptBR: Dict = {
   landing: {
     toolsLabel: 'Explore as ferramentas',
     openChart: 'Abrir o gráfico',
-    appTitle: 'OBT para Android',
+    appTitle: 'Stack Tracker para Android',
     openApp: 'Mais sobre o app',
     appDescription: 'Não precisa de chaves nem de uma seed. Você insere as quantidades de bitcoin à mão. Não dá para fazer transações pelo app, mas ele é bem prático para ver quanto valem seus stacks de bitcoin.',
     priceTracker: 'Trackeador de preço',
@@ -55,6 +55,7 @@ export const ptBR: Dict = {
   },
 
   hero: {
+    forAndroid: 'para Android',
     subtitle: 'Trackeador de portfólio de bitcoin de código aberto para Android',
     tagline: 'Trackeador de portfólio de bitcoin de código aberto para Android.',
     downloadApk: 'Baixar APK',

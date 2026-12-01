@@ -34,7 +34,7 @@ export const en = {
   landing: {
     toolsLabel: 'Explore the tools',
     openChart: 'Open the chart',
-    appTitle: 'Android app',
+    appTitle: 'Stack Tracker for Android',
     openApp: 'More about the app',
     appDescription: "No keys or seeds needed. Bitcoin amounts are entered by hand. You can't transact, but it’s great to check what your bitcoin stacks are worth.",
     priceTracker: 'Price Tracker',
@@ -63,6 +63,7 @@ export const en = {
   },
 
   hero: {
+    forAndroid: 'for Android',
     subtitle: 'Open source bitcoin portfolio tracker for Android',
     tagline: 'Open source bitcoin portfolio tracker for Android.',
     downloadApk: 'Download APK',

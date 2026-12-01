@@ -1,13 +1,12 @@
 ---
 import bundledHistory from '../../public/data/btc-history.csv?raw';
 import { parseHistory } from '../lib/bitcoin-chart';
-import { cycleAge, cycleChart, cyclePath, xFraction, yFraction } from '../lib/halving-cycles';
+import { cycleAge, cycleChart, cyclePath, yFraction } from '../lib/halving-cycles';
 
 // A static miniature of the Halving Cycles chart, drawn from the bundled history: the same lines and colours, without axes.
 const chart = cycleChart(parseHistory(bundledHistory))!;
 const width = 400;
 const height = 220;
-const percent = (fraction: number) => `${(fraction * 100).toFixed(3)}%`;
 ---
 
 <div class="halving-preview" aria-hidden="true">
@@ -18,21 +17,15 @@ const percent = (fraction: number) => `${(fraction * 100).toFixed(3)}%`;
     })}
     {chart.cycles.map((cycle) => <path class="preview-line" data-age={cycleAge(chart, cycle)} d={cyclePath(cycle.points, chart.domain, width, height)} />)}
   </svg>
-  {chart.cycles.map((cycle) => {
-    const last = cycle.points.at(-1)!;
-    return <span class="preview-year" data-age={cycleAge(chart, cycle)} style={`left:${percent(xFraction(last.day, chart.domain))};top:${percent(yFraction(last.scaled, chart.domain))}`}>{cycle.year}</span>;
-  })}
 </div>
 
 <style>
-  /* Inset so the lines and their end labels stay inside the card's frame. */
-  .halving-preview { position: absolute; inset: 1.25rem 2.75rem 1.25rem 1rem; }
+  /* Inset so the lines stay inside the card's frame. */
+  .halving-preview { position: absolute; inset: 1.25rem 1rem; }
   svg { display: block; width: 100%; height: 100%; overflow: visible; }
   .preview-grid { stroke: var(--color-divider); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .preview-line { fill: none; stroke: var(--cycle-color); stroke-width: 1.25; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .preview-line[data-age="0"] { stroke-width: 2; }
-  .preview-year { position: absolute; padding-left: .375rem; color: var(--cycle-color); font-size: .6875rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; transform: translateY(-50%); }
-  .preview-year[data-age="0"] { color: var(--color-emphasis-ink); }
   [data-age="0"] { --cycle-color: var(--color-accent); }
   [data-age="1"] { --cycle-color: rgb(var(--color-ink-rgb) / .7); }
   [data-age="2"] { --cycle-color: rgb(var(--color-ink-rgb) / .45); }

@@ -27,7 +27,7 @@ export const ja: Dict = {
   landing: {
     toolsLabel: 'ツールを使ってみる',
     openChart: 'チャートを開く',
-    appTitle: 'Android版OBT',
+    appTitle: 'Android版Stack Tracker',
     openApp: 'アプリについて詳しく見る',
     appDescription: '秘密鍵もシードフレーズも不要。ビットコインの保有量は手入力します。アプリで取引はできませんが、コツコツ貯めたビットコインが今いくらなのかを確認するのにとても便利です。',
     priceTracker: '価格トラッカー',
@@ -55,6 +55,7 @@ export const ja: Dict = {
   },
 
   hero: {
+    forAndroid: 'Android版',
     subtitle: 'Android向けオープンソースのビットコイン・ポートフォリオ追跡アプリ',
     tagline: 'Android向けオープンソースのビットコイン・ポートフォリオ追跡アプリ。',
     downloadApk: 'APK をダウンロード',

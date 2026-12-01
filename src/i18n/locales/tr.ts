@@ -27,7 +27,7 @@ export const tr: Dict = {
   landing: {
     toolsLabel: 'Araçları keşfet',
     openChart: 'Grafiği aç',
-    appTitle: 'Android için OBT',
+    appTitle: 'Android için Stack Tracker',
     openApp: 'Uygulama hakkında daha fazla bilgi',
     appDescription: 'Anahtar veya kurtarma ifadesi gerekmez. Bitcoin miktarlarını elle girersin. Uygulamayla işlem yapamazsın, ama biriktirdiğin bitcoinlerin değerini görmek için çok kullanışlıdır.',
     priceTracker: 'Fiyat takibi',
@@ -55,6 +55,7 @@ export const tr: Dict = {
   },
 
   hero: {
+    forAndroid: 'Android için',
     subtitle: 'Android için açık kaynaklı bitcoin portföy takipçisi',
     tagline: 'Android için açık kaynaklı bitcoin portföy takipçisi.',
     downloadApk: 'APK indir',

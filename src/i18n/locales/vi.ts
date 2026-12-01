@@ -27,7 +27,7 @@ export const vi: Dict = {
   landing: {
     toolsLabel: 'Khám phá công cụ',
     openChart: 'Mở biểu đồ',
-    appTitle: 'OBT cho Android',
+    appTitle: 'Stack Tracker cho Android',
     openApp: 'Tìm hiểu thêm về ứng dụng',
     appDescription: 'Không cần khóa hay cụm từ khôi phục. Bạn tự nhập số lượng bitcoin. Ứng dụng không hỗ trợ giao dịch, nhưng rất tiện để xem số bitcoin bạn tích lũy có giá trị bao nhiêu.',
     priceTracker: 'Theo dõi giá',
@@ -55,6 +55,7 @@ export const vi: Dict = {
   },
 
   hero: {
+    forAndroid: 'cho Android',
     subtitle: 'Trình theo dõi danh mục bitcoin mã nguồn mở cho Android',
     tagline: 'Trình theo dõi danh mục bitcoin mã nguồn mở cho Android.',
     downloadApk: 'Tải APK',
