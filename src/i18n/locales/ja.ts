@@ -7,7 +7,7 @@ export const ja: Dict = {
       description: '楽しくて、便利で、美しいビットコインツール。',
     },
     home: {
-      title: 'Android向けOpen Bitcoin Tracker',
+      title: 'Android向けStack Tracker',
       description:
         'ビットコインのスタックの価値を追跡する、プライバシー重視のオープンソース Android アプリ。アカウント不要、解析なし、テレメトリーなし。',
     },
@@ -17,9 +17,9 @@ export const ja: Dict = {
         'Open Bitcoin Trackerの無料オープンソースのビットコインツールとAndroid向けポートフォリオアプリを紹介。プロジェクト情報やデータソースも確認できます。',
     },
     privacy: {
-      title: 'プライバシーポリシー — Open Bitcoin Tracker',
+      title: 'プライバシーポリシー — Stack Tracker',
       description:
-        'Open Bitcoin Tracker のプライバシーポリシー — ビットコインのスタックの価値を追跡する、プライバシー重視のオープンソース Android アプリ。',
+        'Stack Tracker のプライバシーポリシー — ビットコインのスタックの価値を追跡する、プライバシー重視のオープンソース Android アプリ。',
     },
     ogImageAlt: 'Open Bitcoin Tracker — 無料のオープンソース・ビットコインツールとAndroidアプリ',
   },
@@ -61,7 +61,7 @@ export const ja: Dict = {
     downloadApk: 'APK をダウンロード',
     viewGithub: 'GitHub で見る',
     viewZapstore: 'Zapstore',
-    altPrefix: 'Open Bitcoin Tracker — ',
+    altPrefix: 'Stack Tracker — ',
     altSuffix: ' の画面',
     highlights: {
       fast: '高速',
@@ -71,11 +71,11 @@ export const ja: Dict = {
     reasons: [
       {
         title: '完全なプライバシー',
-        body: 'OBT はシードや鍵を必要としません。ビットコインの数量は手動で入力し、端末の外に出ることはありません。',
+        body: 'Stack Tracker はシードや鍵を必要としません。ビットコインの数量は手動で入力し、端末の外に出ることはありません。',
       },
       {
         title: '高速で軽量',
-        body: 'OBT はノードに接続しないため、起動が速くバッテリーへの影響もごくわずかです。',
+        body: 'Stack Tracker はノードに接続しないため、起動が速くバッテリーへの影響もごくわずかです。',
       },
     ],
   },
@@ -85,7 +85,7 @@ export const ja: Dict = {
     sub: 'システムのモードに自動で追従する 4 つのテーマ。',
     regionAria: 'アプリのテーマ',
     showAria: '{label} のスクリーンショットを表示',
-    altPrefix: 'Open Bitcoin Tracker — ',
+    altPrefix: 'Stack Tracker — ',
     altSuffix: ' の画面',
     labels: ['Paper Cream', 'Salmon Press', 'Deepsea Blue', 'OLED Black'],
   },
@@ -145,8 +145,8 @@ export const ja: Dict = {
     websiteIssues: "ウェブサイトのIssue",
     appIssues: "アプリのIssue",
     appAboutLabel: "Androidアプリについて",
-    appAboutTitle: "Androidアプリについて — Open Bitcoin Tracker",
-    appAboutDescription: "AndroidアプリOpen Bitcoin Trackerの作者、データの出典、オープンソースライセンスについて。",
+    appAboutTitle: "Androidアプリについて — Stack Tracker",
+    appAboutDescription: "AndroidアプリStack Trackerの作者、データの出典、オープンソースライセンスについて。",
   },
 
   about: {
@@ -166,7 +166,7 @@ export const ja: Dict = {
     h1: 'プライバシーポリシー',
     lastUpdated: '最終更新: 2026 年 5 月 26 日',
     intro:
-      'このポリシーは、Open Bitcoin Tracker Android アプリ（以下「本アプリ」）が処理・保存・送信するデータについて説明します。本アプリは MIT ライセンスのもとでオープンソースソフトウェアとして公開されています。',
+      'このポリシーは、Stack Tracker Android アプリ（以下「本アプリ」）が処理・保存・送信するデータについて説明します。本アプリは MIT ライセンスのもとでオープンソースソフトウェアとして公開されています。',
     sections: [
       {
         heading: '1. 概要',

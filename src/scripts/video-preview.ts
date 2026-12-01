@@ -26,7 +26,8 @@ export function startVideoPreview(root: HTMLElement) {
   let point: HistoryPoint | undefined;
   let state: PricePollState = 'connecting';
   let visible = false;
-  let paused = motion.matches;
+  // Starts on the poster; the visitor chooses to play the animation.
+  let paused = true;
   let suspended = false;
   let stopped = false;
   let stopPrice: (() => void) | undefined;
@@ -112,7 +113,7 @@ export function startVideoPreview(root: HTMLElement) {
     video.load();
     syncMotion();
   }
-  function motionChange() { paused = motion.matches; syncMotion(); }
+  function motionChange() { if (motion.matches) paused = true; syncMotion(); }
   function pagehide(event: PageTransitionEvent) {
     if (!event.persisted) { stop(); return; }
     suspended = true;

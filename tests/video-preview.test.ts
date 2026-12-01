@@ -177,10 +177,14 @@ test('offscreen and hidden cards release the feed and reconnect once with the la
   assert.equal(h.subscriptions.length, 2, 'cleanup prevents new connections');
 });
 
-test('animation loads only in view, pauses in background, and preserves manual pause', () => {
+test('animation starts paused, loads only once played, pauses in background, and preserves manual pause', () => {
   const h = harness();
   assert.equal(h.video.src, '');
   h.intersect(true);
+  assert.equal(h.video.src, '', 'the poster shows until the visitor presses play');
+  assert.equal(h.video.paused, true);
+  assert.equal(h.toggle.attributes.get('aria-label'), 'Play');
+  h.toggle.dispatchEvent(new Event('click'));
   assert.equal(h.video.src, '/video-preview-fireplace.mp4');
   assert.equal(h.video.paused, false);
   assert.equal(h.video.muted, true);
@@ -218,6 +222,7 @@ test('reduced motion starts with the poster and blocked autoplay leaves a workin
 test('browser back restores the feed once and final cleanup removes motion and price subscriptions', () => {
   const h = harness();
   h.intersect(true);
+  h.toggle.dispatchEvent(new Event('click'));
   h.window.dispatchEvent(Object.assign(new Event('pagehide'), { persisted: true }));
   assert.equal(h.subscriptions[0].stopped, true);
   assert.equal(h.video.paused, true);
@@ -241,6 +246,7 @@ test('starts with the fireplace and cycles in order, preserving selection throug
   assert.equal(h.video.poster, '/posters/fireplace.webp');
   assert.equal(h.video.src, '');
   h.intersect(true);
+  h.toggle.dispatchEvent(new Event('click'));
   for (const name of ['gandalf', 'kido', 'fireplace']) {
     h.next.dispatchEvent(new Event('click'));
     assert.equal(h.video.poster, `/posters/${name}.webp`);
@@ -260,7 +266,6 @@ test('changing animation while manually paused or using reduced motion shows onl
   for (const reduced of [false, true]) {
     const h = harness(reduced);
     h.intersect(true);
-    if (!reduced) h.toggle.dispatchEvent(new Event('click'));
     h.next.dispatchEvent(new Event('click'));
     assert.equal(h.video.poster, '/posters/gandalf.webp');
     assert.equal(h.video.src, '');
@@ -279,6 +284,7 @@ test('changing animation offscreen or in a hidden tab defers loading until visib
   for (const hiddenTab of [false, true]) {
     const h = harness();
     h.intersect(true);
+    h.toggle.dispatchEvent(new Event('click'));
     if (hiddenTab) h.visibility(true);
     else h.intersect(false);
     h.next.dispatchEvent(new Event('click'));

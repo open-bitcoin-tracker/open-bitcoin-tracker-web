@@ -7,7 +7,7 @@ export const fr: Dict = {
       description: 'Des outils Bitcoin amusants, utiles et beaux.',
     },
     home: {
-      title: 'Open Bitcoin Tracker pour Android',
+      title: 'Stack Tracker pour Android',
       description:
         'Une application Android open source et respectueuse de la vie privée pour tracker la valeur de tes stacks de Bitcoin. Pas de comptes, pas d’analyses, pas de télémétrie.',
     },
@@ -17,9 +17,9 @@ export const fr: Dict = {
         'Découvre les outils Bitcoin gratuits et open source d’Open Bitcoin Tracker et son appli de portfolio Android, avec les informations du projet et les sources de données.',
     },
     privacy: {
-      title: 'Politique de confidentialité — Open Bitcoin Tracker',
+      title: 'Politique de confidentialité — Stack Tracker',
       description:
-        'Politique de confidentialité d’Open Bitcoin Tracker : une application Android open source et respectueuse de la vie privée pour tracker la valeur de tes stacks de Bitcoin.',
+        'Politique de confidentialité de Stack Tracker : une application Android open source et respectueuse de la vie privée pour tracker la valeur de tes stacks de Bitcoin.',
     },
     ogImageAlt: 'Open Bitcoin Tracker — outils Bitcoin gratuits et open source et appli Android',
   },
@@ -61,7 +61,7 @@ export const fr: Dict = {
     downloadApk: 'Télécharger l’APK',
     viewGithub: 'Voir sur GitHub',
     viewZapstore: 'Zapstore',
-    altPrefix: 'Open Bitcoin Tracker — ',
+    altPrefix: 'Stack Tracker — ',
     altSuffix: '',
     highlights: {
       fast: 'Rapide',
@@ -71,11 +71,11 @@ export const fr: Dict = {
     reasons: [
       {
         title: 'Confidentialité totale',
-        body: 'OBT n’a besoin ni de seed ni de clés. Les montants en bitcoin sont saisis à la main et ne quittent jamais ton téléphone.',
+        body: 'Stack Tracker n’a besoin ni de seed ni de clés. Les montants en bitcoin sont saisis à la main et ne quittent jamais ton téléphone.',
       },
       {
         title: 'Rapide et léger',
-        body: 'OBT ne se connecte à aucun nœud : il démarre vite et n’entame quasiment pas la batterie.',
+        body: 'Stack Tracker ne se connecte à aucun nœud : il démarre vite et n’entame quasiment pas la batterie.',
       },
     ],
   },
@@ -85,7 +85,7 @@ export const fr: Dict = {
     sub: 'Quatre thèmes qui s’adaptent tout seuls au mode de ton système.',
     regionAria: 'Thèmes de l’application',
     showAria: 'Afficher la capture d’écran {label}',
-    altPrefix: 'Open Bitcoin Tracker — ',
+    altPrefix: 'Stack Tracker — ',
     altSuffix: '',
     labels: ['Paper Cream', 'Salmon Press', 'Deepsea Blue', 'OLED Black'],
   },
@@ -145,8 +145,8 @@ export const fr: Dict = {
     websiteIssues: "tickets du site web",
     appIssues: "tickets de l’appli",
     appAboutLabel: "À propos de l’appli Android",
-    appAboutTitle: "À propos de l’appli Android — Open Bitcoin Tracker",
-    appAboutDescription: "L’appli Android Open Bitcoin Tracker : créateur, sources de données et licence open source.",
+    appAboutTitle: "À propos de l’appli Android — Stack Tracker",
+    appAboutDescription: "L’appli Android Stack Tracker : créateur, sources de données et licence open source.",
   },
 
   about: {
@@ -166,7 +166,7 @@ export const fr: Dict = {
     h1: 'Politique de confidentialité',
     lastUpdated: 'Dernière mise à jour : 26 mai 2026',
     intro:
-      'Cette politique décrit quelles données l’application Android Open Bitcoin Tracker (« l’app ») traite, stocke et transmet. L’app est publiée en tant que logiciel open source sous licence MIT.',
+      'Cette politique décrit quelles données l’application Android Stack Tracker (« l’app ») traite, stocke et transmet. L’app est publiée en tant que logiciel open source sous licence MIT.',
     sections: [
       {
         heading: '1. Résumé',

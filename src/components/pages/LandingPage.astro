@@ -144,6 +144,9 @@ const href = (path: string) => getRelativeLocaleUrl(lang, path);
   }
   :global(html:not(.dark)) .chart-copy,
   :global(html:not(.dark)) .app-copy { background: #fff; }
+  /* The whole price card shares one surface, set apart from the page. */
+  .chart-feature :global(.bitcoin-preview) { background: transparent; }
+  :global(html:not(.dark)) .chart-feature { background: #fff; }
   .landing-main { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; max-width: 1280px; margin-inline: auto; padding: 0 clamp(1.25rem, 4.5vw, 4rem); }
   .landing-main > * { flex-shrink: 0; }
   .landing-main > :global(.project-footer) { margin-top: auto; }
@@ -223,35 +226,43 @@ const href = (path: string) => getRelativeLocaleUrl(lang, path);
   }
   @media (max-width: 700px) {
     .homepage-settings--desktop { display: none; }
-    .homepage-settings--mobile { display: flex; padding-top: 1.5rem; }
+    /* A rule and extra space set the settings and footer apart from the last card. */
+    .homepage-settings--mobile { display: flex; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--color-divider); }
     .masthead { min-height: 88px; padding-right: 0; }
     .masthead-identity { margin-right: 3.75rem; }
     .masthead-brand { gap: .5rem; }
-    .chart-feature { grid-template-columns: 1fr; }
-    .chart-copy { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: .6rem; padding: 1.25rem; }
-    .chart-copy h2 { margin: 0; font-size: 2rem; }
-    .chart-copy .text-action { grid-column: 1 / -1; padding-top: .4rem; margin: 0; font-size: .75rem; }
-    .chart-copy > p { grid-column: 1 / -1; margin: 0; max-width: none; font-size: .75rem; }
+    /* Match the other cards: title above, and only the preview (price,
+       then plot) in the box, at the same height as their previews. */
+    .chart-feature, :global(html:not(.dark)) .chart-feature { display: block; border: 0; background: transparent; }
+    .chart-copy, :global(html:not(.dark)) .chart-copy { display: block; padding: 0 0 .8rem; background: transparent; }
+    .chart-copy h2 { font-size: 2rem; line-height: 1.1; letter-spacing: normal; }
+    .chart-copy > p, .chart-copy .text-action { display: none; }
+    .chart-feature :global(.bitcoin-preview) { grid-template-rows: auto minmax(0, 1fr); height: auto; min-height: 0; aspect-ratio: 1.8; border: var(--card-border); background: var(--card-bg); }
+    :global(html:not(.dark)) .chart-feature :global(.bitcoin-preview) { background: #fff; }
+    /* The price floats over the centre of the plot, which fills the whole
+       box, sized like the video card's price. */
+    .chart-feature :global(.bitcoin-preview) { grid-template-rows: minmax(0, 1fr); }
+    .chart-feature :global(.preview-header) { position: absolute; inset: 0; z-index: 1; display: flex; justify-content: center; align-items: center; padding: 1rem; pointer-events: none; }
+    .chart-feature :global(.preview-price) { font-size: clamp(2rem, 13cqi, 4.5rem); font-weight: 750; letter-spacing: -.045em; }
+    .chart-feature :global(.preview-plot) { grid-row: 1; margin: 0; }
     .explore-grid { grid-template-columns: 1fr; gap: 2rem; padding-block: 2rem; }
     .tool-heading { padding-bottom: .8rem; }
     .tool-heading h2 { font-size: 2rem; }
     .secondary-preview { height: auto; aspect-ratio: 1.8; }
     .tool-description { flex-direction: row; }
-    .tool-description p { font-size: .75rem; }
-    .app-feature { grid-template-columns: 1.25fr 1fr; }
-    .app-copy { padding: 1.5rem 1rem; }
-    .app-copy h2 { font-size: clamp(2.2rem, 7vw, 3.25rem); }
-    .app-description { font-size: .75rem; }
-    .app-action { font-size: .6875rem; padding: .75rem; gap: .6rem; }
-    .app-preview { min-height: 320px; padding-top: 2.5rem; }
-    .phone-frame { width: 175px; flex-shrink: 0; margin-left: 2rem; border-radius: 23px; border-width: 4px; }
-  }
-  @media (max-width: 420px) {
-    .app-feature { grid-template-columns: minmax(0, 1fr); }
-    .app-copy { padding: 1.5rem; }
-    .app-copy h2 { max-width: 15ch; }
-    .app-preview { min-height: 240px; }
-    .phone-frame { width: 200px; top: 1.5rem; margin-left: 0; }
+    .tool-description p { font-size: .875rem; }
+    /* Match the other cards: name above, the app's home screen alone in the
+       box (small enough that the stacks list below the chart shows), and the
+       highlights as the line beneath. The whole card stays the link. */
+    .app-feature { display: flex; flex-direction: column; border: 0; background: transparent; overflow: visible; }
+    .app-copy { display: contents; }
+    .app-copy h2 { order: 1; font-size: 2rem; line-height: 1.1; letter-spacing: normal; max-width: none; }
+    .app-platform { order: 2; margin-top: .1rem; padding-bottom: .8rem; font-size: 1rem; }
+    /* The phone runs off the top edge so the screen reads larger. */
+    .app-preview { order: 3; min-height: 0; height: 390px; padding-top: 0; border: 1px solid var(--color-divider); }
+    .phone-frame { position: relative; top: -1.25rem; flex: none; width: 215px; height: max-content; border-width: 4px; border-radius: 26px; }
+    .app-trust { order: 4; margin-top: 0; padding-top: 1.1rem; font-size: .875rem; }
+    .app-description, .app-action { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .masthead h1, .brand-reveal { transition: none; }

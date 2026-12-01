@@ -7,7 +7,7 @@ export const vi: Dict = {
       description: 'Các công cụ Bitcoin thú vị, hữu ích và đẹp mắt.',
     },
     home: {
-      title: 'Open Bitcoin Tracker dành cho Android',
+      title: 'Stack Tracker dành cho Android',
       description:
         'Một ứng dụng Android mã nguồn mở, chú trọng quyền riêng tư để theo dõi giá trị các stack Bitcoin của bạn. Không tài khoản, không phân tích, không đo từ xa.',
     },
@@ -17,9 +17,9 @@ export const vi: Dict = {
         'Khám phá các công cụ Bitcoin miễn phí, mã nguồn mở và ứng dụng quản lý danh mục Android của Open Bitcoin Tracker, cùng thông tin dự án và nguồn dữ liệu.',
     },
     privacy: {
-      title: 'Chính sách quyền riêng tư — Open Bitcoin Tracker',
+      title: 'Chính sách quyền riêng tư — Stack Tracker',
       description:
-        'Chính sách quyền riêng tư của Open Bitcoin Tracker — một ứng dụng Android mã nguồn mở, chú trọng quyền riêng tư để theo dõi giá trị các stack Bitcoin của bạn.',
+        'Chính sách quyền riêng tư của Stack Tracker — một ứng dụng Android mã nguồn mở, chú trọng quyền riêng tư để theo dõi giá trị các stack Bitcoin của bạn.',
     },
     ogImageAlt: 'Open Bitcoin Tracker — công cụ Bitcoin miễn phí, mã nguồn mở và ứng dụng Android',
   },
@@ -61,7 +61,7 @@ export const vi: Dict = {
     downloadApk: 'Tải APK',
     viewGithub: 'Xem trên GitHub',
     viewZapstore: 'Zapstore',
-    altPrefix: 'Open Bitcoin Tracker — ',
+    altPrefix: 'Stack Tracker — ',
     altSuffix: '',
     highlights: {
       fast: 'Nhanh',
@@ -71,11 +71,11 @@ export const vi: Dict = {
     reasons: [
       {
         title: 'Riêng tư tuyệt đối',
-        body: 'OBT không cần seed hay key. Lượng bitcoin được nhập bằng tay và không bao giờ rời khỏi điện thoại của bạn.',
+        body: 'Stack Tracker không cần seed hay key. Lượng bitcoin được nhập bằng tay và không bao giờ rời khỏi điện thoại của bạn.',
       },
       {
         title: 'Nhanh và nhẹ',
-        body: 'OBT không kết nối tới node nào nên mở nhanh và gần như không hao pin.',
+        body: 'Stack Tracker không kết nối tới node nào nên mở nhanh và gần như không hao pin.',
       },
     ],
   },
@@ -85,7 +85,7 @@ export const vi: Dict = {
     sub: 'Bốn giao diện tự động theo chế độ hệ thống của bạn.',
     regionAria: 'Giao diện ứng dụng',
     showAria: 'Hiện ảnh chụp màn hình {label}',
-    altPrefix: 'Open Bitcoin Tracker — ',
+    altPrefix: 'Stack Tracker — ',
     altSuffix: '',
     labels: ['Paper Cream', 'Salmon Press', 'Deepsea Blue', 'OLED Black'],
   },
@@ -145,8 +145,8 @@ export const vi: Dict = {
     websiteIssues: "mục báo lỗi trang web",
     appIssues: "mục báo lỗi ứng dụng",
     appAboutLabel: "Về ứng dụng Android",
-    appAboutTitle: "Về ứng dụng Android — Open Bitcoin Tracker",
-    appAboutDescription: "Ứng dụng Open Bitcoin Tracker cho Android: tác giả, nguồn dữ liệu và giấy phép mã nguồn mở.",
+    appAboutTitle: "Về ứng dụng Android — Stack Tracker",
+    appAboutDescription: "Ứng dụng Stack Tracker cho Android: tác giả, nguồn dữ liệu và giấy phép mã nguồn mở.",
   },
 
   about: {
@@ -166,7 +166,7 @@ export const vi: Dict = {
     h1: 'Chính sách quyền riêng tư',
     lastUpdated: 'Cập nhật lần cuối: 26 tháng 5 năm 2026',
     intro:
-      'Chính sách này mô tả những dữ liệu mà ứng dụng Android Open Bitcoin Tracker («ứng dụng») xử lý, lưu trữ và truyền đi. Ứng dụng được phát hành dưới dạng phần mềm mã nguồn mở theo Giấy phép MIT.',
+      'Chính sách này mô tả những dữ liệu mà ứng dụng Android Stack Tracker («ứng dụng») xử lý, lưu trữ và truyền đi. Ứng dụng được phát hành dưới dạng phần mềm mã nguồn mở theo Giấy phép MIT.',
     sections: [
       {
         heading: '1. Tóm tắt',
