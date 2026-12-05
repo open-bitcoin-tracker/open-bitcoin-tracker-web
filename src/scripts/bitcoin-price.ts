@@ -5,6 +5,7 @@ import type { TrackerCopy } from '../i18n/tracker';
 import type { RangeCopy } from '../i18n/ranges';
 import { candleWindow, historyForRange, parseCandles, stepRange, type BitcoinRange } from '../lib/bitcoin-range';
 import { createRangePill } from './bitcoin-range-pill';
+import { createRangeMenu } from './bitcoin-range-menu';
 import { readRangePreferences, saveRangePreferences } from '../lib/bitcoin-range-preferences';
 import { CurrencyRates, type Currency } from '../lib/bitcoin-currency';
 import { bindCurrencySelect, readDisplayPreferences, saveDisplayPreferences } from '../lib/bitcoin-display-preferences';
@@ -355,6 +356,16 @@ function startTracker(root: HTMLElement) {
       button.setAttribute('aria-pressed', String(active));
       button.setAttribute('aria-label', rangeLabel(unit === 'all' ? { unit } : { unit, count: counts[unit] }));
       if (unit === 'all') continue;
+      // The selected slot opens its length menu, as in the app.
+      if (active) {
+        button.setAttribute('aria-haspopup', 'listbox');
+        button.setAttribute('aria-controls', 'range-menu');
+        button.setAttribute('aria-expanded', String(rangeMenu.isOpen));
+      } else {
+        button.removeAttribute('aria-haspopup');
+        button.removeAttribute('aria-controls');
+        button.removeAttribute('aria-expanded');
+      }
       button.querySelector<HTMLElement>('[data-range-label]')!.textContent = `${counts[unit]}${r.suffixes[unit]}`;
       for (const stepButton of slot.querySelectorAll<HTMLButtonElement>('[data-range-step]')) {
         const step = Number(stepButton.dataset.rangeStep);
@@ -368,6 +379,7 @@ function startTracker(root: HTMLElement) {
   }
 
   function selectRange(unit: BitcoinRange['unit']) {
+    rangeMenu.close();
     clearSelection();
     selected = unit === 'all' ? { unit } : { unit, count: counts[unit] };
     saveRangePreferences({ counts, selected: unit });
@@ -376,16 +388,23 @@ function startTracker(root: HTMLElement) {
     scheduleDraw();
   }
 
+  const rangeMenu = createRangeMenu(chartControls, (unit, count) => {
+    counts[unit] = count;
+    selectRange(unit);
+  });
   const rangePill = createRangePill(rangeBar, selectRange, (unit, step) => {
     counts[unit] = stepRange(unit, counts[unit], step);
     selectRange(unit);
-  });
+  }, (unit, button) => rangeMenu.open(button, unit, counts[unit]));
   rangeBar.addEventListener('click', (event) => {
     const button = (event.target as Element).closest<HTMLButtonElement>('button');
     if (!button) return;
     const unit = button.closest<HTMLElement>('[data-range-slot]')!.dataset.rangeSlot as BitcoinRange['unit'];
     if (button.dataset.rangeStep && unit !== 'all') {
       counts[unit] = stepRange(unit, counts[unit], Number(button.dataset.rangeStep));
+    } else if (unit !== 'all' && selected.unit === unit) {
+      rangeMenu.toggle(button, unit, counts[unit]);
+      return;
     }
     selectRange(unit);
   });
@@ -521,6 +540,7 @@ function startTracker(root: HTMLElement) {
     priceOnly = next;
     if (next) {
       settingsMenu.open = false;
+      rangeMenu.close();
       clearSelection();
       root.setAttribute('data-price-only', '');
     } else root.removeAttribute('data-price-only');
@@ -718,6 +738,7 @@ function startTracker(root: HTMLElement) {
     cancelAnimationFrame(motionFrame);
     reduceMotion.removeEventListener('change', onMotionPreferenceChange);
     rangePill.destroy();
+    rangeMenu.destroy();
     priceCurrencyPicker.destroy();
     window.removeEventListener('resize', placePriceMenu);
     document.removeEventListener('fullscreenchange', onPriceOnlyFullscreenChange);

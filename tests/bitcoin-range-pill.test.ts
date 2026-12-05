@@ -47,9 +47,11 @@ function fixture(t: TestContext, reduced = false) {
   } });
   const drops: string[] = [];
   const steps: { unit: string; step: number }[] = [];
+  const presses: string[] = [];
   const control = createRangePill(bar as unknown as HTMLElement,
     (unit) => { drops.push(unit); control.select(unit); },
     (unit, step) => { steps.push({ unit, step }); control.select(unit); },
+    (unit) => { presses.push(unit); },
   );
   control.select('all');
   t.after(() => {
@@ -68,7 +70,8 @@ function fixture(t: TestContext, reduced = false) {
     bar.dispatchEvent(event);
     return event;
   }
-  return { bar, pill, slots, control, drops, steps, animations, event, resize: () => resize(), preference };
+  const button = (unit: string) => ({ dataset: { rangeSelect: unit }, closest(selector: string) { return selector === '[data-range-select]' ? this : null; } });
+  return { bar, pill, slots, control, drops, steps, presses, button, animations, event, resize: () => resize(), preference };
 }
 
 test('touch capture transfers from the pressed label to the bar without cancelling a vertical swipe', (t) => {
@@ -287,4 +290,40 @@ test('reduced motion highlights immediately and preference changes end pending m
   f.preference.dispatchEvent(new Event('change'));
   assert.equal(f.slots[2].dataset.highlighted, 'true');
   assert.equal(f.bar.dataset.moving, undefined);
+});
+
+test('holding any length slot still opens its picker, and its release is not a tap', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const f = fixture(t, true);
+  f.control.select('day');
+  // A slot that is not selected opens without being selected first.
+  f.event('pointerdown', 250, { target: f.button('month') });
+  t.mock.timers.tick(499);
+  assert.deepEqual(f.presses, []);
+  t.mock.timers.tick(1);
+  assert.deepEqual(f.presses, ['month']);
+  assert.equal(f.event('contextmenu', 250).defaultPrevented, true, 'touch holds keep the browser menu away');
+  f.event('pointerup', 250);
+  const click = f.event('click', 250, { detail: 1 });
+  assert.equal(click.defaultPrevented, true);
+  assert.deepEqual(f.drops, []);
+  // Holding the selected pill opens it too, and cancels the pending drag.
+  f.event('pointerdown', 50, { target: f.button('day') });
+  t.mock.timers.tick(500);
+  assert.deepEqual(f.presses, ['month', 'day']);
+  f.event('pointermove', 250);
+  f.event('pointerup', 250);
+  assert.deepEqual(f.drops, [], 'moving after the picker opens does not drag the pill');
+  // Movement, release or All never count as a long press.
+  f.event('pointerdown', 150, { target: f.button('week') });
+  f.event('pointermove', 158);
+  t.mock.timers.tick(500);
+  f.event('pointerdown', 150, { target: f.button('week') });
+  t.mock.timers.tick(300);
+  f.event('pointerup', 150);
+  t.mock.timers.tick(500);
+  f.event('pointerdown', 450, { target: f.button('all') });
+  t.mock.timers.tick(500);
+  assert.deepEqual(f.presses, ['month', 'day']);
+  assert.equal(f.event('click', 150, { detail: 1 }).defaultPrevented, false, 'a later tap is a normal tap');
 });

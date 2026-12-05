@@ -8,6 +8,7 @@ export function createRangePill(
   bar: HTMLElement,
   onDrop: (unit: RangeUnit) => void,
   onStep: (unit: Exclude<RangeUnit, 'all'>, step: number) => void,
+  onLongPress: (unit: Exclude<RangeUnit, 'all'>, button: HTMLButtonElement) => void = () => {},
 ) {
   const pill = bar.querySelector<HTMLElement>('[data-range-pill]')!;
   const slots = [...bar.querySelectorAll<HTMLElement>('[data-range-slot]')];
@@ -18,6 +19,8 @@ export function createRangePill(
   let clickTimer: ReturnType<typeof setTimeout> | undefined;
   let suppressClick = false;
   let nudgeAnimations: Animation[] = [];
+  // Like the app, holding any length slot still opens its picker (Flutter's 500 ms long press).
+  let press: { pointerId: number; x: number; y: number; timer: ReturnType<typeof setTimeout> } | undefined;
   let drag: {
     pointerId: number; startX: number; startY: number; lastX: number; lastY: number;
     left: number; top: number; width: number; height: number;
@@ -108,6 +111,27 @@ export function createRangePill(
     placeSelected(true);
   }
 
+  function cancelPress() {
+    if (press) clearTimeout(press.timer);
+    press = undefined;
+  }
+
+  function startPress(event: PointerEvent) {
+    const button = (event.target as Element).closest<HTMLButtonElement>('[data-range-select]');
+    const unit = button?.dataset.rangeSelect as RangeUnit | undefined;
+    if (!button || !unit || unit === 'all') return;
+    const pointerId = event.pointerId;
+    press = { pointerId, x: event.clientX, y: event.clientY, timer: setTimeout(() => {
+      press = undefined;
+      // A held pill opens the picker instead of starting a drag; its release is not a tap.
+      if (drag?.pointerId === pointerId && !drag.axis) drag = undefined;
+      if (drag) return;
+      suppressClick = true;
+      clearTimeout(clickTimer);
+      onLongPress(unit, button);
+    }, 500) };
+  }
+
   function select(unit: RangeUnit) {
     const next = slots.findIndex((slot) => slot.dataset.rangeSlot === unit);
     if (next < 0) return;
@@ -129,6 +153,9 @@ export function createRangePill(
   bar.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0 || drag || pill.hidden) return;
     if ((event.target as Element).closest('[data-range-step]')) return;
+    suppressClick = false;
+    cancelPress();
+    startPress(event);
     // Use the visible pill, so a second gesture can grab an interrupted glide.
     const bounds = pill.getBoundingClientRect();
     if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) return;
@@ -143,6 +170,7 @@ export function createRangePill(
   }, { signal: events.signal });
 
   bar.addEventListener('pointermove', (event) => {
+    if (press?.pointerId === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) >= 6) cancelPress();
     if (!drag || drag.pointerId !== event.pointerId) return;
     if (!drag.axis) {
       const dx = Math.abs(event.clientX - drag.startX);
@@ -197,9 +225,11 @@ export function createRangePill(
   }, { signal: events.signal });
 
   bar.addEventListener('pointerup', (event) => {
+    if (press?.pointerId === event.pointerId) cancelPress();
     if (drag?.pointerId === event.pointerId) finishDrag(true);
   }, { signal: events.signal });
   bar.addEventListener('pointercancel', (event) => {
+    if (press?.pointerId === event.pointerId) cancelPress();
     if (drag?.pointerId === event.pointerId) finishDrag(false);
   }, { signal: events.signal });
   bar.addEventListener('lostpointercapture', (event) => {
@@ -208,6 +238,7 @@ export function createRangePill(
     if (event.target === bar && drag?.pointerId === event.pointerId) finishDrag(false);
   }, { signal: events.signal });
   bar.addEventListener('pointerleave', () => {
+    cancelPress();
     if (drag && !drag.axis) drag = undefined;
   }, { signal: events.signal });
   bar.addEventListener('keydown', (event) => {
@@ -215,6 +246,10 @@ export function createRangePill(
       event.preventDefault();
       finishDrag(false);
     }
+  }, { signal: events.signal });
+  // Holding a slot on touch would otherwise also raise the browser's context menu.
+  bar.addEventListener('contextmenu', (event) => {
+    if (press || suppressClick) event.preventDefault();
   }, { signal: events.signal });
   bar.addEventListener('click', (event) => {
     if (suppressClick && event.detail !== 0) {
@@ -234,12 +269,13 @@ export function createRangePill(
   observer.observe(bar);
   slots.forEach((slot) => observer.observe(slot));
   reducedMotion.addEventListener('change', syncLayout, { signal: events.signal });
-  window.addEventListener('blur', () => finishDrag(false), { signal: events.signal });
+  window.addEventListener('blur', () => { cancelPress(); finishDrag(false); }, { signal: events.signal });
   highlight(selectedIndex);
 
   return {
     select,
     destroy() {
+      cancelPress();
       finishDrag(false);
       stopNudge();
       observer.disconnect();

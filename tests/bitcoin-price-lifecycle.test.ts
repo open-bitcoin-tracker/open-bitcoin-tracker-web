@@ -111,6 +111,7 @@ function harness(hidden = false, fullscreenEnabled = false, options: { locale?: 
     subscribeCurrencyPreference: () => () => {},
     bindCurrencySelect: (...args: [any, (currency: string) => void, string]) => bindCurrencySelectFake(modules)(...args),
     createRangePill: () => ({ select() {}, destroy() {} }),
+    createRangeMenu: () => ({ isOpen: false, open() {}, toggle() {}, close() {}, destroy() {} }),
     createCurrencyPicker: () => ({ close() {}, destroy() { pickerDestroyed = true; } }),
     createChartFullscreenControls: () => ({ refresh() {}, reveal() {}, destroy() { fullscreenControlsDestroyed = true; } }),
     createRollingNumber: () => undefined,

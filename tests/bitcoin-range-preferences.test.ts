@@ -5,9 +5,9 @@ import { createContext, runInContext } from 'node:vm';
 import ts from 'typescript';
 import { tracker } from '../src/i18n/tracker.ts';
 
-const names = ['bitcoin-price', 'bitcoin-live-price', 'bitcoin-chart', 'bitcoin-chart-motion', 'bitcoin-price-change', 'bitcoin-range', 'bitcoin-range-preferences', 'bitcoin-range-pill', 'bitcoin-currency', 'bitcoin-display-preferences', 'currency-picker', 'price-tab-title', 'chart-fullscreen-controls', 'rolling-number', 'price-currency-menu'];
+const names = ['bitcoin-price', 'bitcoin-live-price', 'bitcoin-chart', 'bitcoin-chart-motion', 'bitcoin-price-change', 'bitcoin-range', 'bitcoin-range-preferences', 'bitcoin-range-pill', 'bitcoin-range-menu', 'bitcoin-currency', 'bitcoin-display-preferences', 'currency-picker', 'price-tab-title', 'chart-fullscreen-controls', 'rolling-number', 'price-currency-menu'];
 const scripts = Object.fromEntries(names.map(name => [name, ts.transpileModule(
-  readFileSync(new URL(`../src/${['bitcoin-price', 'bitcoin-range-pill'].includes(name) ? 'scripts' : 'lib'}/${name}.ts`, import.meta.url), 'utf8'),
+  readFileSync(new URL(`../src/${['bitcoin-price', 'bitcoin-range-pill', 'bitcoin-range-menu'].includes(name) ? 'scripts' : 'lib'}/${name}.ts`, import.meta.url), 'utf8'),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
 ).outputText]));
 const key = 'bitcoin-tracker-ranges';
@@ -51,6 +51,7 @@ class Control extends EventTarget {
     if (selector === '[data-range-select]') return this.dataset.rangeSelect ? this : null;
     if (selector === '[data-range-step]') return this.dataset.rangeStep ? this : null;
     if (selector === '[data-range-slot]') return this.parent ?? null;
+    if (selector === '[data-range-option]') return this.dataset.rangeOption ? this : null;
     return null;
   }
   setPointerCapture(id: number) { this.captured = id; }
@@ -90,6 +91,15 @@ function page(stored: Map<string, string>, locale = 'en', blocked: 'read' | 'wri
     return slot;
   });
   bar.querySelectorAll = () => slots;
+  const menu = root.querySelector('[data-chart-controls]').querySelector('[data-range-menu]');
+  menu.hidden = true;
+  const menuLists = Object.entries({ day: 7, week: 4, month: 12, year: 15 }).map(([unit, max]) => {
+    const list = Object.assign(new Control(), { parent: menu, hidden: true, dataset: { rangeOptions: unit } });
+    const options = Array.from({ length: max }, (_, i) => Object.assign(new Control(), { parent: list, dataset: { rangeOption: String(i + 1) } }));
+    list.querySelectorAll = () => options;
+    return list;
+  });
+  menu.querySelectorAll = () => menuLists;
   const scaleOptions = ['logarithmic', 'linear'].map(value => Object.assign(new Control(), { value }));
   root.querySelectorAll = () => scaleOptions;
 
@@ -173,7 +183,7 @@ function page(stored: Map<string, string>, locale = 'en', blocked: 'read' | 'wri
     return event;
   }
   return {
-    root, slots, pill, requests, document, window, scaleOptions, currencyOptions, currencySelect, currencyTrigger, currencyList, releaseRequests,
+    root, slots, pill, menu, menuLists, requests, document, window, scaleOptions, currencyOptions, currencySelect, currencyTrigger, currencyList, releaseRequests,
     priceCurrencyPicker, priceCurrencyTrigger, priceCurrencyList, priceCurrencyOptions,
     currency(code: string) {
       if (currencyTrigger.attributes['aria-expanded'] !== 'true') currencyTrigger.dispatchEvent(new Event('click'));
@@ -185,6 +195,11 @@ function page(stored: Map<string, string>, locale = 'en', blocked: 'read' | 'wri
       option.dispatchEvent(new Event('change'));
     },
     select: (unit: string) => event('click', slots[units.indexOf(unit)].querySelector('[data-range-select]')),
+    menuEvent(type: string, target: Control, extra = {}) {
+      const event = Object.assign(new Event(type, { cancelable: true }), extra);
+      Object.defineProperty(event, 'target', { value: target });
+      menu.dispatchEvent(event);
+    },
     step: (unit: string) => event('click', slots[units.indexOf(unit)].querySelectorAll('')[0]),
     key: (unit: string, key: string) => event('keydown', slots[units.indexOf(unit)].querySelector('[data-range-select]'), { key }),
     pointer: (type: string, x: number, y = 18) => event(type, bar, { pointerId: 1, isPrimary: true, button: 0, clientX: x, clientY: y }),
@@ -272,8 +287,39 @@ test('invalid stored data falls back safely and valid counts are kept independen
   const storage = new Map([[key, JSON.stringify({ counts: { day: 7, week: -1, month: 12 }, selected: 'day' })]]);
   const p = page(storage);
   assert.equal(p.slots[0].dataset.selected, 'true');
-  p.select('day');
-  assert.deepEqual(JSON.parse(storage.get(key)!), { counts: { day: 7, week: 1, month: 12, year: 10 }, selected: 'day' });
+  p.select('all');
+  assert.deepEqual(JSON.parse(storage.get(key)!), { counts: { day: 7, week: 1, month: 12, year: 10 }, selected: 'all' });
+  p.close();
+});
+
+test('tapping the selected slot opens its length menu, and a pick sets that slot', () => {
+  const storage = new Map<string, string>();
+  const p = page(storage);
+  const month = p.slots[2].querySelector('[data-range-select]');
+  p.select('month');
+  assert.equal(p.menu.hidden, true, 'the first tap only selects the slot');
+  assert.equal(month.attributes['aria-haspopup'], 'listbox');
+  p.select('month');
+  assert.equal(p.menu.hidden, false);
+  assert.equal(month.attributes['aria-expanded'], 'true');
+  const list = p.menuLists[2];
+  assert.equal(list.hidden, false);
+  assert.ok(p.menuLists.filter(item => item !== list).every(item => item.hidden));
+  const options = list.querySelectorAll('');
+  assert.deepEqual(options.map(option => option.attributes['aria-selected']), options.map((_, i) => String(i === 5)));
+  p.menuEvent('click', options[2]);
+  assert.equal(p.menu.hidden, true);
+  assert.equal(month.attributes['aria-expanded'], 'false');
+  assert.equal(p.slots[2].querySelector('[data-range-label]').textContent, '3M');
+  assert.deepEqual(JSON.parse(storage.get(key)!), { counts: { day: 1, week: 1, month: 3, year: 10 }, selected: 'month' });
+  p.select('month');
+  p.menuEvent('keydown', options[0], { key: 'Escape' });
+  assert.equal(p.menu.hidden, true, 'Escape dismisses without picking');
+  assert.equal(JSON.parse(storage.get(key)!).counts.month, 3);
+  p.select('month');
+  p.select('year');
+  assert.equal(p.menu.hidden, true, 'choosing another slot closes the menu');
+  assert.equal(month.attributes['aria-haspopup'], undefined);
   p.close();
 });
 

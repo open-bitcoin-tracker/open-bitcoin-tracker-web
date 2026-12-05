@@ -9,10 +9,13 @@ import { rangeSlots } from '../lib/bitcoin-range';
 import { chartSettings } from '../i18n/chart-settings';
 import RefreshIntervalPicker from './ui/RefreshIntervalPicker.astro';
 import RefreshIntervalOptions from './ui/RefreshIntervalOptions.astro';
+import CheckIcon from './ui/CheckIcon.astro';
+import '../styles/currency-picker.css';
 
 const lang = resolveLang(Astro.currentLocale);
 const t = tracker[lang];
 const r = ranges[lang];
+const rangeLength = (unit: string, count: number) => new Intl.NumberFormat(lang, { style: 'unit', unit, unitDisplay: 'long' }).format(count);
 const settings = chartSettings[lang];
 const history = parseHistory(bundledHistory);
 const paths = chartPaths(history, 1200, 440, 'linear');
@@ -98,6 +101,19 @@ const lastDate = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short'
       <div class="range-slot" data-range-slot="all" data-selected="true">
         <button type="button" class="range-select" data-range-select="all" aria-label={t.all} aria-pressed="true"><span data-range-label>{r.all}</span></button>
       </div>
+    </div>
+    <div class="range-menu chart-menu-panel" id="range-menu" data-range-menu hidden>
+      <h2 class="chart-menu-title" id="range-menu-title">{r.pick}</h2>
+      {rangeSlots.map(({ unit, max }) => (
+        <div class="currency-options range-options" data-range-options={unit} role="listbox" aria-labelledby="range-menu-title" hidden>
+          {Array.from({ length: max }, (_, index) => index + 1).map((count) => (
+            <button type="button" class="currency-option" data-range-option={count} role="option" aria-selected="false" tabindex="-1">
+              <span class="currency-option-name">{rangeLength(unit, count)}</span>
+              <CheckIcon />
+            </button>
+          ))}
+        </div>
+      ))}
     </div>
     <details class="chart-settings" data-chart-settings>
       <summary class="chart-settings-trigger" data-settings-trigger aria-label={settings.settings} title={settings.settings}>
@@ -350,10 +366,14 @@ const lastDate = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short'
   .currency-status { margin-top: .375rem; color: var(--color-ink-muted); font-size: .75rem; }
   .range-pill { position: absolute; left: 0; top: 0; border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-card); pointer-events: none; transition: transform 260ms cubic-bezier(.215, .61, .355, 1), width 260ms cubic-bezier(.215, .61, .355, 1), height 260ms cubic-bezier(.215, .61, .355, 1); }
   .range-pill[hidden] { display: none; }
+  .range-menu { right: auto; width: min(14rem, 100%); max-height: min(60dvh, 32rem); }
+  .range-menu .chart-menu-title { position: sticky; z-index: 1; top: -.5rem; margin: -.5rem -.5rem 0; padding: 1rem 1.25rem .5rem; font-size: 1rem; background: var(--menu-dropdown-bg); }
+  .range-menu .currency-option { min-height: 44px; padding-block: .5rem; }
+  .range-menu .currency-option-name { font-size: .875rem; }
   .range-bar[data-dragging="true"] { cursor: grabbing; }
   .range-bar[data-dragging="true"] .range-pill { box-shadow: var(--shadow-card-hover); transition: none; }
   .range-slot { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; border-radius: var(--radius-pill); }
-  .range-select { width: 100%; min-height: 36px; padding-inline: .25rem; font-size: .875rem; font-variant-numeric: tabular-nums; color: var(--color-ink-muted); border-radius: var(--radius-pill); transition: color 200ms ease-out, font-weight 200ms ease-out; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .range-select { width: 100%; min-height: 36px; padding-inline: .25rem; font-size: .875rem; font-variant-numeric: tabular-nums; color: var(--color-ink-muted); border-radius: var(--radius-pill); transition: color 200ms ease-out, font-weight 200ms ease-out; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   /* Reserve both gesture axes only on the selected, adjustable pill. */
   .range-slot[data-selected="true"]:not([data-range-slot="all"]) { touch-action: none; }
   /* Equal side columns center each chevron between the label and pill edge. */
