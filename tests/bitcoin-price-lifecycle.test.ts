@@ -107,7 +107,7 @@ function harness(hidden = false, fullscreenEnabled = false, options: { locale?: 
   const modules = {
     candleWindow: () => undefined,
     readRangePreferences: () => ({ selected: 'all', counts: {} }),
-    readDisplayPreferences: () => ({ currency: options.currency ?? 'USD', scale: 'logarithmic' }),
+    readDisplayPreferences: () => ({ currency: options.currency ?? 'USD', chartScale: 'logarithmic' }),
     subscribeCurrencyPreference: () => () => {},
     bindCurrencySelect: (...args: [any, (currency: string) => void, string]) => bindCurrencySelectFake(modules)(...args),
     createRangePill: () => ({ select() {}, destroy() {} }),
@@ -314,7 +314,7 @@ test('the chart currency select updates the live price and shared preferences, a
   select.value = 'EUR';
   select.dispatchEvent(new Event('change'));
   assert.equal(h.controls.get('[data-price]')!.textContent, '€74,700');
-  assert.deepEqual(JSON.parse(JSON.stringify(h.savedPreferences)), [{ scale: 'logarithmic', currency: 'EUR' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.savedPreferences)), [{ chartScale: 'logarithmic', currency: 'EUR' }]);
   select.dispatchEvent(new Event('change'));
   assert.equal(h.savedPreferences.length, 1);
   h.window.dispatchEvent(new Event('pagehide'));

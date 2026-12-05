@@ -40,8 +40,8 @@ test('missing days remain separate SVG paths after sampling and tail updates', (
   assert.equal(previewPaths(updated).line.match(/M/g)?.length, 3);
 });
 
-test('the curve is logarithmic and a ticker cannot bridge a stale history', () => {
-  const base = [[{ time: 0, price: 1 }, { time: DAY_MS, price: 10 }, { time: 2 * DAY_MS, price: 100 }]];
+test('the curve is linear and a ticker cannot bridge a stale history', () => {
+  const base = [[{ time: 0, price: 1 }, { time: DAY_MS, price: 51 }, { time: 2 * DAY_MS, price: 101 }]];
   const paths = previewPaths(base);
   const y = [...paths.line.matchAll(/(?:M| L)[\d.]+,([\d.]+)/g)].map(match => Number(match[1]));
   assert.ok(Math.abs(y[0] - y[1] - (y[1] - y[2])) < .02);
@@ -56,7 +56,7 @@ const script = ts.transpileModule(readFileSync(new URL('../src/scripts/bitcoin-p
 
 function harness(currency = 'USD', fxFailure = false, online = true) {
   const document = Object.assign(new EventTarget(), { hidden: false });
-  const storage = new Map([['bitcoin-tracker-display', JSON.stringify({ currency, scale: 'linear' })]]);
+  const storage = new Map([['bitcoin-tracker-display', JSON.stringify({ currency, chartScale: 'linear' })]]);
   const window = Object.assign(new EventTarget(), { localStorage: { getItem: (key: string) => storage.get(key) ?? null } });
   const preferences = browserModule('lib/bitcoin-display-preferences', { window, document, Event }, { isCurrency: (code: string) => ['USD', 'EUR', 'GBP'].includes(code) });
   const rates = new Map<string, number>();
@@ -109,7 +109,7 @@ function harness(currency = 'USD', fxFailure = false, online = true) {
   const visibility = (hidden: boolean) => { document.hidden = hidden; document.dispatchEvent(new Event('visibilitychange')); };
   return { document, window, navigator, elements, requests, intervals, stop, respond, visibility, now,
     currency(code: string, event = 'storage') {
-      storage.set('bitcoin-tracker-display', JSON.stringify({ currency: code, scale: 'linear' }));
+      storage.set('bitcoin-tracker-display', JSON.stringify({ currency: code, chartScale: 'linear' }));
       window.dispatchEvent(Object.assign(new Event(event), { key: 'bitcoin-tracker-display' }));
     },
   };

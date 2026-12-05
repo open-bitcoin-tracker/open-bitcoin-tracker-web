@@ -4,16 +4,20 @@ import { isCurrency, type Currency } from './bitcoin-currency';
 const key = 'bitcoin-tracker-display';
 const currencyChange = 'bitcoin-currency-change';
 let unsavedCurrency: Currency | undefined;
-// highLow labels the visible range's extremes on the price chart; it is opt-in.
-export interface DisplayPreferences { scale: ChartScale; currency: Currency; highLow?: boolean }
+// showHighLow labels the visible range's extremes on the price chart; it is on unless turned off.
+// It replaced an opt-in `highLow`, which every currency or scale change saved as false, so a saved
+// `highLow` is ignored and everyone starts with the labels on.
+// chartScale likewise replaced `scale` when the default moved from logarithmic to linear: every save
+// wrote `scale`, so a chosen scale cannot be told from a default one, and a saved `scale` is ignored.
+export interface DisplayPreferences { chartScale: ChartScale; currency: Currency; showHighLow?: boolean }
 
 export function readDisplayPreferences(): Required<DisplayPreferences> {
-  const preferences: Required<DisplayPreferences> = { scale: 'logarithmic', currency: 'USD', highLow: false };
+  const preferences: Required<DisplayPreferences> = { chartScale: 'linear', currency: 'USD', showHighLow: true };
   try {
     const saved = JSON.parse(window.localStorage.getItem(key) ?? 'null');
-    if (saved?.scale === 'linear' || saved?.scale === 'logarithmic') preferences.scale = saved.scale;
+    if (saved?.chartScale === 'linear' || saved?.chartScale === 'logarithmic') preferences.chartScale = saved.chartScale;
     if (isCurrency(saved?.currency)) preferences.currency = saved.currency;
-    if (saved?.highLow === true) preferences.highLow = true;
+    if (typeof saved?.showHighLow === 'boolean') preferences.showHighLow = saved.showHighLow;
   } catch { /* Keep the default display usable without storage. */ }
   if (unsavedCurrency) preferences.currency = unsavedCurrency;
   return preferences;

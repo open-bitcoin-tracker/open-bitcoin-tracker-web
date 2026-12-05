@@ -30,10 +30,10 @@ test('display preferences validate stored currency and remain usable without sto
     assert.equal(h.preferences.readDisplayPreferences().currency, 'USD');
   }
   for (const blocked of ['read', 'write'] as const) {
-    const h = page(new Map([[key, '{"currency":"EUR","scale":"linear"}']]), blocked);
+    const h = page(new Map([[key, '{"currency":"EUR","chartScale":"linear"}']]), blocked);
     const changes: string[] = [];
     const stop = h.preferences.subscribeCurrencyPreference((code: string) => changes.push(code));
-    h.preferences.saveDisplayPreferences({ currency: 'GBP', scale: 'linear' });
+    h.preferences.saveDisplayPreferences({ currency: 'GBP', chartScale: 'linear' });
     assert.equal(h.preferences.readDisplayPreferences().currency, 'GBP');
     assert.deepEqual(changes, ['GBP']);
     assert.equal(h.writes(), 0);
@@ -45,11 +45,11 @@ test('same-page subscribers receive currency changes once, ignore scale changes 
   const h = page();
   const changes: string[][] = [[], []];
   const stops = changes.map(values => h.preferences.subscribeCurrencyPreference((code: string) => values.push(code)));
-  h.preferences.saveDisplayPreferences({ currency: 'EUR', scale: 'linear' });
-  h.preferences.saveDisplayPreferences({ currency: 'EUR', scale: 'logarithmic' });
+  h.preferences.saveDisplayPreferences({ currency: 'EUR', chartScale: 'linear' });
+  h.preferences.saveDisplayPreferences({ currency: 'EUR', chartScale: 'logarithmic' });
   assert.deepEqual(changes, [['EUR'], ['EUR']]);
   stops.forEach(stop => stop());
-  h.preferences.saveDisplayPreferences({ currency: 'GBP', scale: 'linear' });
+  h.preferences.saveDisplayPreferences({ currency: 'GBP', chartScale: 'linear' });
   h.storageEvent();
   h.window.dispatchEvent(new Event('pageshow'));
   h.visibility(false);
@@ -62,7 +62,7 @@ test('other tabs follow global currency without writing back, including storage 
   const second = page(storage);
   const changes: string[] = [];
   const stop = second.preferences.subscribeCurrencyPreference((code: string) => changes.push(code));
-  first.preferences.saveDisplayPreferences({ currency: 'JPY', scale: 'linear' });
+  first.preferences.saveDisplayPreferences({ currency: 'JPY', chartScale: 'linear' });
   second.storageEvent('unrelated');
   second.storageEvent(key, { getItem: () => null, setItem() {} });
   assert.deepEqual(changes, []);
@@ -71,7 +71,7 @@ test('other tabs follow global currency without writing back, including storage 
   assert.deepEqual(changes, ['JPY']);
   storage.delete(key);
   second.storageEvent();
-  first.preferences.saveDisplayPreferences({ currency: 'GBP', scale: 'linear' });
+  first.preferences.saveDisplayPreferences({ currency: 'GBP', chartScale: 'linear' });
   second.storageEvent();
   storage.clear();
   second.storageEvent(null);
@@ -96,7 +96,7 @@ test('cached and background pages resync the stored currency when shown', () => 
 });
 
 test('live price displays share currency immediately and update external tabs without overwriting their scale', async () => {
-  const storage = new Map([[key, '{"currency":"USD","scale":"linear"}']]);
+  const storage = new Map([[key, '{"currency":"USD","chartScale":"linear"}']]);
   const first = page(storage);
   const second = page(storage);
   function display(h: ReturnType<typeof page>) {
@@ -136,12 +136,12 @@ test('live price displays share currency immediately and update external tabs wi
   assert.equal(c.select.value, 'EUR');
   assert.equal(c.price.textContent, '€90,000');
   assert.equal(second.writes(), 0);
-  assert.equal(JSON.parse(storage.get(key)!).scale, 'linear');
-  first.preferences.saveDisplayPreferences({ currency: 'JPY', scale: 'linear' });
+  assert.equal(JSON.parse(storage.get(key)!).chartScale, 'linear');
+  first.preferences.saveDisplayPreferences({ currency: 'JPY', chartScale: 'linear' });
   await setImmediate();
   assert.equal(b.price.textContent, '—', 'missing FX cannot leave the old currency displayed');
   for (const item of [a, b, c]) item.live.destroy();
-  first.preferences.saveDisplayPreferences({ currency: 'USD', scale: 'linear' });
+  first.preferences.saveDisplayPreferences({ currency: 'USD', chartScale: 'linear' });
   assert.equal(b.select.value, 'JPY', 'destroyed displays unsubscribe');
 });
 
@@ -204,7 +204,7 @@ test('a price with a rolling layer rolls live ticks in their direction and snaps
 });
 
 test('a bound currency select saves its choice, follows choices made elsewhere and cleans up', () => {
-  const h = page(new Map([[key, '{"currency":"EUR","scale":"linear","highLow":true}']]));
+  const h = page(new Map([[key, '{"currency":"EUR","chartScale":"linear","showHighLow":true}']]));
   const select = Object.assign(new EventTarget(), { value: '', disabled: true });
   const applied: string[] = [];
   const changeEvents: string[] = [];
@@ -217,7 +217,7 @@ test('a bound currency select saves its choice, follows choices made elsewhere a
   select.value = 'GBP';
   select.dispatchEvent(new Event('change'));
   assert.deepEqual(applied, ['GBP']);
-  assert.deepEqual(JSON.parse(h.storage.get(key)!), { currency: 'GBP', scale: 'linear', highLow: true });
+  assert.deepEqual(JSON.parse(h.storage.get(key)!), { currency: 'GBP', chartScale: 'linear', showHighLow: true });
 
   // A choice made elsewhere moves the select and tells its listeners, without saving again.
   const writes = h.writes();
@@ -237,7 +237,7 @@ test('a bound currency select saves its choice, follows choices made elsewhere a
   stop();
   select.value = 'USD';
   select.dispatchEvent(new Event('change'));
-  h.preferences.saveDisplayPreferences({ currency: 'CHF', scale: 'linear' });
+  h.preferences.saveDisplayPreferences({ currency: 'CHF', chartScale: 'linear' });
   assert.deepEqual(applied, ['GBP', 'JPY']);
   assert.equal(h.preferences.readDisplayPreferences().currency, 'CHF');
 });

@@ -1,4 +1,4 @@
-import { DAY_MS, chartPaths, chartPositions, chartViewport, extremeIndices, mergeHistory, nearestHistoryIndex, parseHistory, visibleHistory, type ChartScale, type HistoryPoint } from '../lib/bitcoin-chart';
+import { DAY_MS, chartPaths, chartPositions, extremeIndices, liveViewport, mergeHistory, nearestHistoryIndex, parseHistory, visibleHistory, type ChartScale, type ChartViewport, type HistoryPoint } from '../lib/bitcoin-chart';
 import { ChartMotion } from '../lib/bitcoin-chart-motion';
 import { createPriceChangeFormatter } from '../lib/bitcoin-price-change';
 import type { TrackerCopy } from '../i18n/tracker';
@@ -74,8 +74,8 @@ function startTracker(root: HTMLElement) {
   let selected: BitcoinRange = preferences.selected === 'all'
     ? { unit: 'all' }
     : { unit: preferences.selected, count: counts[preferences.selected] };
-  let scale: ChartScale = display.scale;
-  let highLow = display.highLow;
+  let scale: ChartScale = display.chartScale;
+  let highLow = display.showHighLow;
   const exchangeRates = new CurrencyRates();
   const historyStart = Number(root.dataset.historyStart);
   let currencyLoading = false;
@@ -97,6 +97,7 @@ function startTracker(root: HTMLElement) {
   let paintFrame = 0;
   let motionFrame = 0;
   let plottedRangeKey = '';
+  let liveFrame: { key: string; viewport: ChartViewport } | undefined;
   const motion = new ChartMotion();
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const priceTabTitle = createPriceTabTitle(root);
@@ -194,7 +195,14 @@ function startTracker(root: HTMLElement) {
       // Long ranges share the full curve; only the camera window changes.
       const renderPoints = points.at(-1) === convertedLive ? [...source, convertedLive!] : source;
       const now = performance.now();
-      motion.update({ points: renderPoints, viewport: chartViewport(points, scale), scale, rangeKey: plottedRangeKey, seriesKey: window ? `candles:${window.interval}` : 'daily' }, now, reduceMotion.matches || document.hidden);
+      // Frame the history, not the live tick, so the curve holds still as the live price moves.
+      const live = points.at(-1) === convertedLive ? convertedLive : undefined;
+      const frameKey = `${plottedRangeKey}|${currency}|${scale}|${window?.interval ?? 'daily'}|${rangePoints[0].time}|${rangePoints.at(-1)!.time}|${rangePoints.length}`;
+      const viewport = live && rangePoints.length >= 2
+        ? liveViewport(rangePoints, live, scale, liveFrame?.key === frameKey ? liveFrame.viewport : undefined)
+        : liveViewport(points, undefined, scale);
+      liveFrame = { key: frameKey, viewport };
+      motion.update({ points: renderPoints, viewport, scale, rangeKey: plottedRangeKey, seriesKey: window ? `candles:${window.interval}` : 'daily' }, now, reduceMotion.matches || document.hidden);
       paintMotion(now);
     }
     updatePriceDisplay();
@@ -403,7 +411,7 @@ function startTracker(root: HTMLElement) {
       if (!option.checked || (option.value !== 'logarithmic' && option.value !== 'linear')) return;
       clearSelection();
       scale = option.value;
-      saveDisplayPreferences({ scale, currency, highLow });
+      saveDisplayPreferences({ chartScale: scale, currency, showHighLow: highLow });
       scheduleDraw();
     });
   }
@@ -411,7 +419,7 @@ function startTracker(root: HTMLElement) {
   highLowToggle.addEventListener('click', () => {
     highLow = !highLow;
     highLowToggle.setAttribute('aria-checked', String(highLow));
-    saveDisplayPreferences({ scale, currency, highLow });
+    saveDisplayPreferences({ chartScale: scale, currency, showHighLow: highLow });
     updateExtremes();
     scheduleDraw();
   });

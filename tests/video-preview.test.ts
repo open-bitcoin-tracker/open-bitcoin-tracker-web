@@ -39,7 +39,7 @@ function harness(reduced = false, locale = 'en', currency = 'USD', fxFailure = f
   const video = new Video();
   const document = Object.assign(new EventTarget(), { hidden: false });
   const motion = Object.assign(new EventTarget(), { matches: reduced });
-  const storage = new Map([['bitcoin-tracker-display', JSON.stringify({ currency, scale: 'linear' })]]);
+  const storage = new Map([['bitcoin-tracker-display', JSON.stringify({ currency, chartScale: 'linear' })]]);
   const window = Object.assign(new EventTarget(), { matchMedia: () => motion, localStorage: { getItem: (key: string) => storage.get(key) ?? null } });
   const preferences = browserModule('lib/bitcoin-display-preferences', { window, document, Event }, { isCurrency: (code: string) => ['USD', 'EUR', 'GBP'].includes(code) });
   const rates = new Map<string, number>();
@@ -78,7 +78,7 @@ function harness(reduced = false, locale = 'en', currency = 'USD', fxFailure = f
   const visibility = (hidden: boolean) => { document.hidden = hidden; document.dispatchEvent(new Event('visibilitychange')); };
   return { price, status, video, toggle, next, play, pause, motion, window, navigator, subscriptions, stop, visibility, intervals,
     currency(code: string, event = 'storage') {
-      storage.set('bitcoin-tracker-display', JSON.stringify({ currency: code, scale: 'linear' }));
+      storage.set('bitcoin-tracker-display', JSON.stringify({ currency: code, chartScale: 'linear' }));
       window.dispatchEvent(Object.assign(new Event(event), { key: 'bitcoin-tracker-display' }));
     },
     intersect: (value: boolean) => intersect([{ isIntersecting: value }]), disconnected: () => disconnected };

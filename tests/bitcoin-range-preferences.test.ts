@@ -345,7 +345,7 @@ test('a mouse inspects the chart on hover and keeps the point after a click unti
 
 for (const locale of Object.keys(tracker)) {
   test(`Price Tracker uses currency symbols for live prices, changes and inspection in ${locale}`, async () => {
-    const p = page(new Map([['bitcoin-tracker-display', JSON.stringify({ currency: 'AUD', scale: 'linear' })]]), locale, undefined, false, undefined, 100);
+    const p = page(new Map([['bitcoin-tracker-display', JSON.stringify({ currency: 'AUD', chartScale: 'linear' })]]), locale, undefined, false, undefined, 100);
     await p.ready();
     const symbols = {
       USD: '$', EUR: '€', GBP: '£', AUD: '$', CAD: '$', CHF: 'CHF', JPY: locale === 'ja' ? '￥' : '¥',
@@ -398,7 +398,7 @@ test('currency converts live and inspected prices and persists with scale across
   chart.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Home' }));
   assert.match(p.root.querySelector('[data-price]').textContent, /50/);
   p.close();
-  assert.deepEqual(JSON.parse(storage.get('bitcoin-tracker-display')!), { scale: 'linear', currency: 'EUR', highLow: false });
+  assert.deepEqual(JSON.parse(storage.get('bitcoin-tracker-display')!), { chartScale: 'linear', currency: 'EUR', showHighLow: true });
   const restored = page(storage);
   await restored.ready();
   assert.equal(restored.currencySelect.value, 'EUR');
@@ -409,7 +409,7 @@ test('currency converts live and inspected prices and persists with scale across
 });
 
 test('the price currency picker shares selection with settings and dismisses with keyboard or outside interaction', async () => {
-  const storage = new Map([['bitcoin-tracker-display', JSON.stringify({ currency: 'AUD', scale: 'linear' })]]);
+  const storage = new Map([['bitcoin-tracker-display', JSON.stringify({ currency: 'AUD', chartScale: 'linear' })]]);
   const p = page(storage);
   await p.ready();
   assert.equal(p.priceCurrencyTrigger.disabled, false);
@@ -424,7 +424,7 @@ test('the price currency picker shares selection with settings and dismisses wit
   assert.equal(p.currencySelect.value, 'EUR');
   assert.match(p.root.querySelector('[data-price]').textContent, /€/);
   assert.equal(p.currencyOptions.find(option => option.dataset.currencyOption === 'EUR')!.attributes['aria-selected'], 'true');
-  assert.deepEqual(JSON.parse(storage.get('bitcoin-tracker-display')!), { currency: 'EUR', scale: 'linear', highLow: false });
+  assert.deepEqual(JSON.parse(storage.get('bitcoin-tracker-display')!), { currency: 'EUR', chartScale: 'linear', showHighLow: true });
   p.currency('GBP');
   assert.equal(p.priceCurrencyOptions.find(option => option.dataset.currencyOption === 'GBP')!.attributes['aria-selected'], 'true');
   p.priceCurrencyTrigger.dispatchEvent(new Event('click'));
@@ -542,20 +542,14 @@ test('inspecting sub-unit early prices shows cents instead of rounding to zero',
   p.close();
 });
 
-test('high/low labels start off, follow the switch, persist, and describe the extremes', async () => {
+test('high/low labels start on, follow the switch, persist, and describe the extremes', async () => {
   const storage = new Map<string, string>();
   const p = page(storage);
   await p.ready();
   const toggle = p.root.querySelector('[data-high-low-toggle]');
   const extremes = p.root.querySelector('[data-chart-extremes]');
   const description = () => p.root.querySelector('[data-chart-description]').textContent;
-  assert.equal(toggle.attributes['aria-checked'], 'false');
-  assert.equal(extremes.dataset.visible, 'false');
-  assert.doesNotMatch(description(), /High:/);
-  toggle.dispatchEvent(new Event('click'));
-  await p.ready();
   assert.equal(toggle.attributes['aria-checked'], 'true');
-  assert.equal(JSON.parse(storage.get('bitcoin-tracker-display')!).highLow, true);
   assert.equal(extremes.dataset.visible, 'true');
   const high = p.root.querySelector('[data-chart-extreme="high"]');
   const low = p.root.querySelector('[data-chart-extreme="low"]');
@@ -565,17 +559,36 @@ test('high/low labels start off, follow the switch, persist, and describe the ex
   assert.notEqual(highText, lowText);
   assert.match(high.style.transform, /^translate\(/);
   assert.ok(description().endsWith(` High: ${highText}. Low: ${lowText}.`), description());
+  toggle.dispatchEvent(new Event('click'));
+  await p.ready();
+  assert.equal(toggle.attributes['aria-checked'], 'false');
+  assert.equal(JSON.parse(storage.get('bitcoin-tracker-display')!).showHighLow, false);
+  assert.equal(extremes.dataset.visible, 'false');
+  assert.doesNotMatch(description(), /High:/);
   p.close();
+  // Turning the labels off is remembered over the default.
   const restored = page(storage);
   await restored.ready();
   const restoredToggle = restored.root.querySelector('[data-high-low-toggle]');
-  assert.equal(restoredToggle.attributes['aria-checked'], 'true');
-  assert.equal(restored.root.querySelector('[data-chart-extremes]').dataset.visible, 'true');
+  assert.equal(restoredToggle.attributes['aria-checked'], 'false');
+  assert.equal(restored.root.querySelector('[data-chart-extremes]').dataset.visible, 'false');
   restoredToggle.dispatchEvent(new Event('click'));
   await restored.ready();
-  assert.equal(restored.root.querySelector('[data-chart-extremes]').dataset.visible, 'false');
-  assert.equal(JSON.parse(storage.get('bitcoin-tracker-display')!).highLow, false);
+  assert.equal(restored.root.querySelector('[data-chart-extremes]').dataset.visible, 'true');
+  assert.equal(JSON.parse(storage.get('bitcoin-tracker-display')!).showHighLow, true);
   restored.close();
+});
+
+test('a logarithmic scale or high/low "off" saved before the current defaults is ignored and replaced', async () => {
+  const storage = new Map([['bitcoin-tracker-display', JSON.stringify({ scale: 'logarithmic', currency: 'EUR', highLow: false })]]);
+  const p = page(storage);
+  await p.ready();
+  assert.equal(p.scaleOptions.find(option => option.checked)?.value, 'linear');
+  assert.equal(p.root.querySelector('[data-high-low-toggle]').attributes['aria-checked'], 'true');
+  assert.equal(p.root.querySelector('[data-chart-extremes]').dataset.visible, 'true');
+  p.scale('logarithmic');
+  assert.deepEqual(JSON.parse(storage.get('bitcoin-tracker-display')!), { chartScale: 'logarithmic', currency: 'EUR', showHighLow: true });
+  p.close();
 });
 
 test('scale selection keeps settings open and currency selection returns focus to its trigger', async () => {
@@ -595,7 +608,7 @@ test('scale selection keeps settings open and currency selection returns focus t
   p.currency('EUR');
   assert.equal(p.currencyList.hidden, true);
   assert.equal(focused, true);
-  assert.deepEqual(JSON.parse(storage.get('bitcoin-tracker-display')!), { scale: 'linear', currency: 'EUR', highLow: false });
+  assert.deepEqual(JSON.parse(storage.get('bitcoin-tracker-display')!), { chartScale: 'linear', currency: 'EUR', showHighLow: true });
   await p.ready();
   assert.equal(p.root.querySelector('[data-chart-loading]').hidden, false);
   focused = false;
@@ -641,21 +654,21 @@ test('an uncached range shows the spinner while candles load and hides it when t
   p.close();
 });
 
-test('explicit scale choices restore the saved mode and keep settings open when changed', () => {
+test('the scale starts linear, and explicit scale choices restore the saved mode and keep settings open when changed', () => {
   const storage = new Map<string, string>();
   const p = page(storage);
   const menu = p.root.querySelector('[data-chart-settings]');
   menu.open = true;
-  assert.equal(p.scaleOptions.find(option => option.checked)?.value, 'logarithmic');
-  p.scale('linear');
   assert.equal(p.scaleOptions.find(option => option.checked)?.value, 'linear');
+  p.scale('logarithmic');
+  assert.equal(p.scaleOptions.find(option => option.checked)?.value, 'logarithmic');
   assert.equal(menu.open, true);
-  assert.equal(JSON.parse(storage.get('bitcoin-tracker-display')!).scale, 'linear');
+  assert.equal(JSON.parse(storage.get('bitcoin-tracker-display')!).chartScale, 'logarithmic');
   p.close();
 
   const restored = page(storage);
-  assert.equal(restored.scaleOptions.find(option => option.checked)?.value, 'linear');
-  restored.scale('logarithmic');
-  assert.equal(JSON.parse(storage.get('bitcoin-tracker-display')!).scale, 'logarithmic');
+  assert.equal(restored.scaleOptions.find(option => option.checked)?.value, 'logarithmic');
+  restored.scale('linear');
+  assert.equal(JSON.parse(storage.get('bitcoin-tracker-display')!).chartScale, 'linear');
   restored.close();
 });

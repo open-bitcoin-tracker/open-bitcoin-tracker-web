@@ -65,7 +65,7 @@ export function previewPaths(history: PreviewHistory, current?: HistoryPoint) {
   }
   const points = segments.flat();
   if (points.length < 2) return { line: '', area: '' };
-  const viewport = chartViewport(points, 'logarithmic');
-  const paths = segments.map(segment => chartPaths(segment, PREVIEW_WIDTH, PREVIEW_HEIGHT, 'logarithmic', viewport));
+  const viewport = chartViewport(points, 'linear');
+  const paths = segments.map(segment => chartPaths(segment, PREVIEW_WIDTH, PREVIEW_HEIGHT, 'linear', viewport));
   return { line: paths.map(path => path.line).join(' '), area: paths.map(path => path.area).join(' ') };
 }

@@ -48,6 +48,21 @@ export function chartViewport(points: HistoryPoint[], scale: ChartScale): ChartV
   return { start: points[0].time, end: points.at(-1)!.time, bottom: low - range * 0.05, top: low + range * 1.05 };
 }
 
+// A live price must not rescale the curve on every tick. Frame the history, then let the live point
+// sit inside that frame; only when it leaves the frame does the frame grow, with headroom past the
+// live price so the next ticks fit, and it never shrinks back while the same history is shown.
+export function liveViewport(history: HistoryPoint[], live: HistoryPoint | undefined, scale: ChartScale, previous?: ChartViewport): ChartViewport {
+  const base = chartViewport(history, scale);
+  if (!live) return base;
+  const value = scale === 'logarithmic' ? Math.log10(live.price) : live.price;
+  // `previous` is the frame last used for this same history; the caller drops it when the history changes.
+  const frame = previous ?? base;
+  const headroom = (base.top - base.bottom) * 0.2;
+  const bottom = value < frame.bottom ? value - headroom : frame.bottom;
+  const top = value > frame.top ? value + headroom : frame.top;
+  return { start: base.start, end: Math.max(base.end, live.time), bottom, top };
+}
+
 /** Indices of the highest and lowest prices, preferring the earliest of equal values; undefined without a range. */
 export function extremeIndices(points: HistoryPoint[]): { high: number; low: number } | undefined {
   if (points.length < 2) return undefined;

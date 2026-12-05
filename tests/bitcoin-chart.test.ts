@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chartPaths, chartPositions, chartViewport, compactPositions, extremeIndices, nearestHistoryIndex } from '../src/lib/bitcoin-chart.ts';
+import { chartPaths, chartPositions, chartViewport, compactPositions, extremeIndices, liveViewport, nearestHistoryIndex } from '../src/lib/bitcoin-chart.ts';
 
 test('dense paths preserve each column’s extrema, timestamps and both endpoints', () => {
   const positions = Array.from({ length: 1000 }, (_, i) => ({ x: i / 100, y: Math.sin(i) * 100 }));
@@ -52,4 +52,21 @@ test('extremes find the earliest high and low, and need a real range', () => {
   assert.deepEqual(extremeIndices(at([5, 9, 2, 9, 2, 7])), { high: 1, low: 2 });
   assert.equal(extremeIndices(at([5])), undefined);
   assert.equal(extremeIndices(at([4, 4, 4])), undefined);
+});
+
+test('live ticks keep the history frame and only grow it, with headroom, when they leave it', () => {
+  const history = [{ time: 0, price: 100 }, { time: 1, price: 200 }];
+  const base = chartViewport(history, 'linear');
+  const inside = liveViewport(history, { time: 2, price: 150 }, 'linear');
+  assert.deepEqual([inside.bottom, inside.top, inside.end], [base.bottom, base.top, 2]);
+  // A tick at the low of the range must not move the frame either.
+  const atLow = liveViewport(history, { time: 3, price: 100 }, 'linear', inside);
+  assert.deepEqual([atLow.bottom, atLow.top], [base.bottom, base.top]);
+  const below = liveViewport(history, { time: 4, price: 80 }, 'linear', atLow);
+  assert.ok(below.bottom < 80 && below.top === base.top);
+  // Later ticks within the grown frame, and back inside the history, keep it.
+  for (const price of [85, 150, 82]) {
+    const next = liveViewport(history, { time: 5, price }, 'linear', below);
+    assert.deepEqual([next.bottom, next.top], [below.bottom, below.top]);
+  }
 });

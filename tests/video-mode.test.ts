@@ -219,7 +219,7 @@ function harness(options: Options = {}) {
       },
     },
   };
-  let preferences: DisplayPreferences = { ...options.preferences ?? { currency: 'USD', scale: 'logarithmic' } };
+  let preferences: DisplayPreferences = { ...options.preferences ?? { currency: 'USD', chartScale: 'logarithmic' } };
   const saved: DisplayPreferences[] = [];
   const rates = new Map<Currency, number>();
   for (const [currency, rate] of Object.entries(options.rates ?? {})) rates.set(currency as Currency, rate!);
@@ -1206,7 +1206,7 @@ for (const locale of Object.keys(videoCopy)) {
   test(`Price on Video uses currency symbols and localized numbers in ${locale}`, () => {
     const h = harness({
       locale,
-      preferences: { currency: 'AUD', scale: 'linear' },
+      preferences: { currency: 'AUD', chartScale: 'linear' },
       rates: { EUR: 1, GBP: 1, AUD: 1, CAD: 1, CHF: 1, JPY: 1 },
     });
     const symbols: Record<Currency, string> = {
@@ -1233,7 +1233,7 @@ for (const locale of Object.keys(videoCopy)) {
 }
 
 test('Price on Video restores currency and saves changes without altering the shared chart scale', async () => {
-  const h = harness({ preferences: { currency: 'EUR', scale: 'linear' }, rates: { EUR: .9, GBP: .75 } });
+  const h = harness({ preferences: { currency: 'EUR', chartScale: 'linear' }, rates: { EUR: .9, GBP: .75 } });
   assert.equal(h.control('[data-currency]').value, 'EUR');
   assert.equal(h.control('[data-currency]').disabled, false);
   h.state('live');
@@ -1241,7 +1241,7 @@ test('Price on Video restores currency and saves changes without altering the sh
   assert.equal(h.control('[data-price]').textContent, '€90,000');
   h.currency('GBP');
   assert.equal(h.control('[data-price]').textContent, '£75,000');
-  assert.deepEqual(h.saved(), [{ currency: 'GBP', scale: 'linear' }]);
+  assert.deepEqual(h.saved(), [{ currency: 'GBP', chartScale: 'linear' }]);
   h.currency('invalid');
   assert.equal(h.saved().length, 1);
   const restored = harness({ preferences: h.preferences(), rates: { GBP: .75 } });
@@ -1274,14 +1274,14 @@ test('unavailable exchange rates keep a dash until rates recover or USD is selec
 });
 
 test('late exchange-rate results respect the current currency and only repaint a visible page', async () => {
-  const current = harness({ preferences: { currency: 'EUR', scale: 'logarithmic' } });
+  const current = harness({ preferences: { currency: 'EUR', chartScale: 'logarithmic' } });
   current.price(100_000);
   current.currency('USD');
   await current.resolveRates(0, { EUR: .9 });
   assert.equal(current.control('[data-price]').textContent, '$100,000');
   current.close();
 
-  const h = harness({ preferences: { currency: 'EUR', scale: 'logarithmic' } });
+  const h = harness({ preferences: { currency: 'EUR', chartScale: 'logarithmic' } });
   h.price(100_000);
   h.visibility(true);
   await h.resolveRates(0, { EUR: .9 });
@@ -1373,7 +1373,7 @@ test('price layout initializes once after the currency picker and refreshes with
 });
 
 test('price layout skips hidden paints, refreshes on return, and is destroyed before late feed and rate updates', async () => {
-  const h = harness({ preferences: { currency: 'EUR', scale: 'linear' }, rates: { EUR: .9 } });
+  const h = harness({ preferences: { currency: 'EUR', chartScale: 'linear' }, rates: { EUR: .9 } });
   h.price(100_000);
   assert.deepEqual(h.layoutRefreshes.at(-1), { price: '€90,000', currency: 'EUR' });
   h.visibility(true);
@@ -1420,7 +1420,7 @@ test('accepted selections save only the canonical video URL and invalid replacem
 
 test('a saved selection restores playback controls and its requested start without stealing focus or changing currency preferences', () => {
   const storedSelection = JSON.stringify({ version: 1, url: canonicalSecondUrl });
-  const h = harness({ storedSelection, preferences: { currency: 'EUR', scale: 'linear' }, rates: { EUR: .9 } });
+  const h = harness({ storedSelection, preferences: { currency: 'EUR', chartScale: 'linear' }, rates: { EUR: .9 } });
   assert.deepEqual(h.loaded, [{ id: 'ZYXWVUTSRQP', startSeconds: 30 }]);
   assert.equal(h.control('[data-video-url]').value, canonicalSecondUrl);
   assert.equal(h.control('[data-video-picker]').open, false);
@@ -1436,7 +1436,7 @@ test('a saved selection restores playback controls and its requested start witho
   assert.equal(h.intervalCount(500), 1);
   assert.equal(h.storageWrites.length, 0, 'restoring must not write a new selection or playback progress');
   assert.equal(h.control('[data-currency]').value, 'EUR');
-  assert.deepEqual(h.preferences(), { currency: 'EUR', scale: 'linear' });
+  assert.deepEqual(h.preferences(), { currency: 'EUR', chartScale: 'linear' });
   assert.deepEqual(h.saved(), []);
   assert.deepEqual(h.initializations, ['currencyPicker', 'priceLayout']);
   h.price(100_000);
@@ -1965,7 +1965,7 @@ test('closing price settings closes currency and cleanup removes the settings ad
 });
 
 test('the address captures a complete setup and opens it on a localized route ahead of saved preferences', () => {
-  const sender = harness({ url: 'https://openbitcointracker.com/es/video-mode/?example=1', preferences: { currency: 'GBP', scale: 'linear' } });
+  const sender = harness({ url: 'https://openbitcointracker.com/es/video-mode/?example=1', preferences: { currency: 'GBP', chartScale: 'linear' } });
   assert.equal(sender.sharedUrls.length, 0);
   sender.changeLayout(sharedSetup.layout);
   sender.changeStyle(sharedSetup.style);
@@ -1980,7 +1980,7 @@ test('the address captures a complete setup and opens it on a localized route ah
   assert.equal(url.search, '?example=1');
   assert.equal(JSON.stringify(readVideoSetup(url.hash)), JSON.stringify(sharedSetup));
   const receiver = harness({
-    url: url.href, preferences: { currency: 'EUR', scale: 'linear' },
+    url: url.href, preferences: { currency: 'EUR', chartScale: 'linear' },
     storedSelection: JSON.stringify({ version: 1, url: firstUrl }),
     storedPlayback: JSON.stringify({ version: 1, volume: 90, muted: false, looping: false }),
   });
@@ -1989,7 +1989,7 @@ test('the address captures a complete setup and opens it on a localized route ah
   assert.equal(JSON.stringify(receiver.layoutState()), JSON.stringify(sharedSetup.layout));
   assert.equal(JSON.stringify(receiver.styleState()), JSON.stringify(sharedSetup.style));
   assert.deepEqual(receiver.playbackAtLoad, [{ volume: 42, muted: true, looping: true, subtitlesWanted: false }]);
-  assert.deepEqual(receiver.preferences(), { currency: 'EUR', scale: 'linear' });
+  assert.deepEqual(receiver.preferences(), { currency: 'EUR', chartScale: 'linear' });
   assert.equal(receiver.storageWrites.length, 0, 'arrival must not overwrite personal preferences');
   assert.equal(receiver.control('[data-video-picker]').showModalCount, 0);
   assert.equal(receiver.control('[data-change-video]').focusCount, 0);
