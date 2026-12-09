@@ -5,6 +5,7 @@
   --color-ink-muted: #6E6A60;
   --color-divider: rgb(31 27 20 / 0.08);
   --color-accent: #F7931A;
+  --color-accent-ink: #9E5900;   /* accent for small text and marks: deep enough to read on paper and surface */
   --color-emphasis-ink: var(--color-ink);
   --color-accent-soft: #FFF3E0;
 
@@ -47,6 +48,7 @@ html.dark {
   --color-ink-muted: #A49E94;    /* warm gray, with readable contrast on both navy surfaces */
   --color-divider: rgb(255 255 255 / 0.14);
   --color-emphasis-ink: var(--color-accent);
+  --color-accent-ink: var(--color-accent);  /* the bright accent already reads on navy */
   --color-accent-soft: #16294A;  /* navy-tinted chip bg (app "muted surface") */
 
   --color-ink-rgb: 230 227 221;  /* white-ish, so ink-alpha overlays read on navy */
